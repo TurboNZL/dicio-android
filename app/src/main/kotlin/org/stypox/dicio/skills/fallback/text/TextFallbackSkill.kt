@@ -10,8 +10,8 @@ class TextFallbackSkill(correspondingSkillInfo: SkillInfo) :
     RecognizeEverythingSkill(correspondingSkillInfo) {
     override suspend fun generateOutput(ctx: SkillContext, inputData: String): SkillOutput {
         // if a Gemini API key is configured, answer unmatched questions with Gemini
-        if (input.isNotBlank() && GeminiAsk.isConfigured(ctx)) {
-            return GeminiAsk.ask(ctx, input)
+        if (inputData.isNotBlank() && GeminiAsk.isConfigured(ctx)) {
+            return GeminiAsk.ask(ctx, inputData)
         }
         return TextFallbackOutput(
             // we ask to repeat only if we have not asked already just in the previous interaction
