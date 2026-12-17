@@ -43,6 +43,7 @@ Currently Dicio answers questions about:
 - **wake word control**: turn on/off the wakeword - _Stop listening_
 - **notifications**: reads all notifications currently in the status bar - _What are my notifications?_
 - **flashlight**: turn on/off the phone flashlight - _Turn on the flashlight_
+- **gemini**: asks Google Gemini (free API key needed) - _Ask Gemini why the sky is blue_; also answers anything Dicio does not understand once a key is set
 
 ## Speech to text
 

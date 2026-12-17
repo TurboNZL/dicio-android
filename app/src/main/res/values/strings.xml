@@ -281,4 +281,11 @@
     <string name="about_privacy_title">Privacy policy</string>
     <string name="about_privacy_description">Dicio connects to external services only when a skill is expected to do so, or to download machine learning models during setup. All speech processing is performed locally on-device, and most skills can be used offline.</string>
     <string name="about_privacy_link" translatable="false">https://stypox.org/dicio-privacy-policy.html</string>
+    <string name="skill_name_gemini">Gemini</string>
+    <string name="skill_sentence_example_gemini">Ask Gemini why the sky is blue</string>
+    <string name="skill_gemini_no_api_key">Please set a Gemini API key in the Gemini skill settings</string>
+    <string name="skill_gemini_failed">Sorry, I could not get an answer from Gemini</string>
+    <string name="pref_gemini_api_key">Gemini API key</string>
+    <string name="pref_gemini_api_key_empty">Get a free key at aistudio.google.com/apikey. When set, questions Dicio does not understand are also answered by Gemini</string>
+    <string name="pref_gemini_model">Gemini model</string>
 </resources>

@@ -1,0 +1,3 @@
+ask:
+  - (ask|tell) (gemini|the? ai|chat bot) .question.
+  - (hey|ok|okay) gemini .question.

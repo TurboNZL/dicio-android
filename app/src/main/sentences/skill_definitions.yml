@@ -134,3 +134,11 @@ skills:
             type: string
           - id: target
             type: string
+
+  - id: gemini
+    specificity: low
+    sentences:
+      - id: ask
+        captures:
+          - id: question
+            type: string
