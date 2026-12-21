@@ -29,9 +29,9 @@ object GeminiClient {
         .build()
 
     /** Tried in order after the chosen model when Google says it is overloaded. */
-    private val FALLBACK_MODELS = listOf("gemini-2.5-flash", "gemini-2.5-flash-lite")
+    private val FALLBACK_MODELS = listOf("gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-2.5-flash-lite")
 
-    private class Overloaded(message: String) : IOException(message)
+    private class Overloaded(message: String, val retry: Boolean = true) : IOException(message)
 
     /**
      * Asks [model]; on overload (HTTP 429/500/503) retries once, then tries the fallback models.
@@ -40,11 +40,12 @@ object GeminiClient {
     suspend fun ask(apiKey: String, model: String, question: String): String {
         var last: IOException? = null
         for (m in (listOf(model) + FALLBACK_MODELS).distinct()) {
-            repeat(2) { attempt ->
+            for (attempt in 0..1) {
                 try {
                     return askOnce(apiKey, m, question)
                 } catch (e: Overloaded) {
                     last = e
+                    if (!e.retry) break
                     if (attempt == 0) delay(1000)
                 }
             }
@@ -79,6 +80,10 @@ object GeminiClient {
                 val text = response.body?.string() ?: ""
                 if (response.code == 429 || response.code == 500 || response.code == 503) {
                     throw Overloaded("Gemini HTTP ${response.code} ($model): ${text.take(300)}")
+                }
+                if (response.code == 404) {
+                    // model retired or unknown: move on to the next one without retrying
+                    throw Overloaded("Gemini HTTP 404 ($model): ${text.take(300)}", retry = false)
                 }
                 if (!response.isSuccessful) {
                     throw IOException("Gemini HTTP ${response.code}: ${text.take(300)}")
