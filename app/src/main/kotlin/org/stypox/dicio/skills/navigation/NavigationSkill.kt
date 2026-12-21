@@ -1,13 +1,8 @@
 package org.stypox.dicio.skills.navigation
 
-import android.content.Context
 import android.content.Intent
-import android.location.Geocoder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import org.json.JSONArray
 import android.net.Uri
 import org.dicio.numbers.unit.Number
 import org.dicio.skill.context.SkillContext
@@ -82,7 +77,20 @@ class NavigationSkill(correspondingSkillInfo: SkillInfo, data: StandardRecognize
             placeToNavigateSB.toString().trim { it <= ' ' }
         }
 
-        val uriGeoSimple = String.format(Locale.ENGLISH, "geo:0,0?q=%s", cleanPlaceToNavigate)
+        val isHome = cleanPlaceToNavigate.lowercase() in HOME_WORDS
+        val homePlace = if (isHome) NavigationHome.get(ctx.android) else null
+        if (isHome && homePlace == null) {
+            return NavigationOutput(
+                null,
+                "Set your home address in the Navigation skill settings first",
+            )
+        }
+
+        val uriGeoSimple = if (homePlace != null) {
+            "geo:${homePlace.lat},${homePlace.lon}?q=${homePlace.lat},${homePlace.lon}(Home)"
+        } else {
+            String.format(Locale.ENGLISH, "geo:0,0?q=%s", cleanPlaceToNavigate)
+        }
         val launchIntent = Intent(Intent.ACTION_VIEW, Uri.parse(uriGeoSimple))
         launchIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
         // prefer HERE WeGo when installed, opening turn-by-turn directions directly
@@ -90,7 +98,9 @@ class NavigationSkill(correspondingSkillInfo: SkillInfo, data: StandardRecognize
         val hereInstalled = Intent(launchIntent).setPackage(hereWeGo)
             .resolveActivity(ctx.android.packageManager) != null
         if (hereInstalled) {
-            val coords = withContext(Dispatchers.IO) { geocode(ctx.android, cleanPlaceToNavigate) }
+            val coords = (homePlace ?: withContext(Dispatchers.IO) {
+                NavigationHome.geocode(ctx.android, cleanPlaceToNavigate)
+            })?.let { Pair(it.lat, it.lon) }
             val candidates = buildList {
                 if (coords != null) {
                     // different WeGo versions handle different links, try them in turn
@@ -114,30 +124,7 @@ class NavigationSkill(correspondingSkillInfo: SkillInfo, data: StandardRecognize
     }
 
     companion object {
-        /** Resolves a place name to latitude/longitude with the system Geocoder, then Nominatim. */
-        @Suppress("DEPRECATION")
-        private fun geocode(context: Context, query: String): Pair<Double, Double>? {
-            try {
-                val address = Geocoder(context).getFromLocationName(query, 1)?.firstOrNull()
-                if (address != null) return Pair(address.latitude, address.longitude)
-            } catch (_: Exception) {
-            }
-            try {
-                val url = "https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" +
-                    Uri.encode(query)
-                val request = Request.Builder().url(url).header("User-Agent", "Dicio-Android").build()
-                OkHttpClient().newCall(request).execute().use { response ->
-                    val array = JSONArray(response.body?.string() ?: return null)
-                    if (array.length() > 0) {
-                        val o = array.getJSONObject(0)
-                        return Pair(o.getString("lat").toDouble(), o.getString("lon").toDouble())
-                    }
-                }
-            } catch (_: Exception) {
-            }
-            return null
-        }
-
+        private val HOME_WORDS = setOf("home", "my home", "my house", "the house", "my place")
         val splitWordsAndKeepInBetween = Regex("""\p{L}+|[^\p{L}]""")
 
         fun isSingleDigit(strOrNum: Any): Boolean {
