@@ -38,6 +38,7 @@ android {
         testInstrumentationRunner = "org.stypox.dicio.CustomTestRunner"
 
         vectorDrawables.useSupportLibrary = true
+        buildConfigField("String", "BUILD_COMMIT", "\"${System.getenv("GITHUB_SHA") ?: "local"}\"")
 
         ndk {
             abiFilters += arrayOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")

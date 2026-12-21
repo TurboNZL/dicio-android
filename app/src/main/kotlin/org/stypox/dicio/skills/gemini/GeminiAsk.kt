@@ -20,8 +20,11 @@ object GeminiAsk {
             GeminiOutput.Success(
                 GeminiClient.ask(
                     apiKey = apiKey,
-                    model = GeminiSettings.getModel(ctx.android).ifEmpty { GeminiClient.DEFAULT_MODEL },
+                    model = GeminiSettings.getModel(ctx.android)
+                        .ifEmpty { GeminiSettings.getLastWorkingModel(ctx.android) }
+                        .ifEmpty { GeminiClient.DEFAULT_MODEL },
                     question = question,
+                    onModelWorked = { GeminiSettings.setLastWorkingModel(ctx.android, it) },
                 )
             )
         } catch (e: Exception) {

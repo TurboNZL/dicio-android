@@ -10,6 +10,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
+import java.io.InterruptedIOException
 import java.util.concurrent.TimeUnit
 
 /**
@@ -17,7 +18,7 @@ import java.util.concurrent.TimeUnit
  * API key from https://aistudio.google.com/apikey).
  */
 object GeminiClient {
-    const val DEFAULT_MODEL = "gemini-flash-latest"
+    const val DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
     private const val SYSTEM_PROMPT =
         "You are a voice assistant. Your answer will be read aloud, so reply in at most three " +
@@ -25,11 +26,11 @@ object GeminiClient {
         "Reply in the same language as the question."
 
     private val client = OkHttpClient.Builder()
-        .callTimeout(30, TimeUnit.SECONDS)
+        .callTimeout(10, TimeUnit.SECONDS)
         .build()
 
     /** Tried in order after the chosen model when Google says it is overloaded. */
-    private val FALLBACK_MODELS = listOf("gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-2.5-flash-lite")
+    private val FALLBACK_MODELS = listOf("gemini-flash-lite-latest", "gemini-flash-latest")
 
     private class Overloaded(message: String, val retry: Boolean = true) : IOException(message)
 
@@ -37,12 +38,21 @@ object GeminiClient {
      * Asks [model]; on overload (HTTP 429/500/503) retries once, then tries the fallback models.
      * @throws IOException on network/API errors, with a message suitable for logs
      */
-    suspend fun ask(apiKey: String, model: String, question: String): String {
+    suspend fun ask(
+        apiKey: String,
+        model: String,
+        question: String,
+        onModelWorked: (String) -> Unit = {},
+    ): String {
         var last: IOException? = null
         for (m in (listOf(model) + FALLBACK_MODELS).distinct()) {
             for (attempt in 0..1) {
                 try {
-                    return askOnce(apiKey, m, question)
+                    return askOnce(apiKey, m, question).also { onModelWorked(m) }
+                } catch (e: InterruptedIOException) {
+                    // timeout: do not wait again on a slow model, try the next one
+                    last = IOException("timeout ($m)", e)
+                    break
                 } catch (e: Overloaded) {
                     last = e
                     if (!e.retry) break

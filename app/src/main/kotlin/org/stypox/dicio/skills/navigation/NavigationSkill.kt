@@ -78,6 +78,13 @@ class NavigationSkill(correspondingSkillInfo: SkillInfo, data: StandardRecognize
         val uriGeoSimple = String.format(Locale.ENGLISH, "geo:0,0?q=%s", cleanPlaceToNavigate)
         val launchIntent = Intent(Intent.ACTION_VIEW, Uri.parse(uriGeoSimple))
         launchIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        // prefer HERE WeGo when it is installed, otherwise let Android pick a map app
+        val hereWeGo = "com.here.app.maps"
+        val hereIntent = Intent(launchIntent).setPackage(hereWeGo)
+        if (hereIntent.resolveActivity(ctx.android.packageManager) != null) {
+            ctx.android.startActivity(hereIntent)
+            return NavigationOutput(cleanPlaceToNavigate)
+        }
         ctx.android.startActivity(launchIntent)
 
         return NavigationOutput(cleanPlaceToNavigate)

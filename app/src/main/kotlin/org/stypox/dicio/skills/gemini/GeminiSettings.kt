@@ -20,4 +20,11 @@ object GeminiSettings {
     fun setModel(context: Context, value: String) {
         prefs(context).edit().putString(KEY_MODEL, value.trim()).commit()
     }
+
+    /** The last model that actually answered, tried first so we do not probe every time. */
+    fun getLastWorkingModel(context: Context): String =
+        prefs(context).getString("last_working_model", "") ?: ""
+    fun setLastWorkingModel(context: Context, value: String) {
+        prefs(context).edit().putString("last_working_model", value).apply()
+    }
 }
