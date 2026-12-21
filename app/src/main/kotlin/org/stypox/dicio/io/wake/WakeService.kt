@@ -30,6 +30,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 import org.stypox.dicio.MainActivity
+import org.stypox.dicio.io.MicGain
 import org.stypox.dicio.MainActivity.Companion.ACTION_WAKE_WORD
 import org.stypox.dicio.R
 import org.stypox.dicio.di.SttInputDeviceWrapper
@@ -206,6 +207,7 @@ class WakeService : Service() {
                 }
 
                 ar.read(audio, 0, audio.size)
+                MicGain.apply(audio, audio.size, MicGain.get(this))
 
                 val wakeWordDetected = wakeDevice.processFrame(audio)
                 if (wakeWordDetected && Instant.now() > nextWakeWordAllowed) {

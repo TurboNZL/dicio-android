@@ -19,6 +19,7 @@
 
 package org.stypox.dicio.io.input.vosk
 
+import org.stypox.dicio.io.MicGain
 import android.content.Context
 import android.util.Log
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -60,13 +61,12 @@ import org.vosk.LibVosk
 import org.vosk.LogLevel
 import org.vosk.Model
 import org.vosk.Recognizer
-import org.vosk.android.SpeechService
 import java.io.File
 import java.io.IOException
 import java.util.Locale
 
 class VoskInputDevice(
-    @ApplicationContext appContext: Context,
+    @ApplicationContext private val appContext: Context,
     private val okHttpClient: OkHttpClient,
     localeManager: LocaleManager,
     private val silencesBeforeStop: StateFlow<Int>
@@ -350,13 +350,13 @@ class VoskInputDevice(
         _state.value = Loading(thenStartListeningEventListener)
 
         operationsJob = scope.launch {
-            val speechService: SpeechService
+            val speechService: GainSpeechService
             try {
                 LibVosk.setLogLevel(if (BuildConfig.DEBUG) LogLevel.DEBUG else LogLevel.WARNINGS)
                 val model = Model(modelDirectory.absolutePath)
                 val recognizer = Recognizer(model, SAMPLE_RATE)
                 recognizer.setMaxAlternatives(ALTERNATIVE_COUNT)
-                speechService = SpeechService(recognizer, SAMPLE_RATE)
+                speechService = GainSpeechService(recognizer, SAMPLE_RATE) { MicGain.get(appContext) }
             } catch (e: IOException) {
                 Log.e(TAG, "Can't load Vosk model", e)
                 _state.value = ErrorLoading(e)
@@ -417,7 +417,7 @@ class VoskInputDevice(
      * Starts the speech service listening, and changes the state to [Listening].
      */
     private fun startListening(
-        speechService: SpeechService,
+        speechService: GainSpeechService,
         eventListener: (InputEvent) -> Unit,
     ) {
         _state.value = Listening(speechService, eventListener)
@@ -429,7 +429,7 @@ class VoskInputDevice(
      * `internal` because it is used by [VoskListener].
      */
     internal fun stopListening(
-        speechService: SpeechService,
+        speechService: GainSpeechService,
         eventListener: (InputEvent) -> Unit,
         sendNoneEvent: Boolean,
     ) {

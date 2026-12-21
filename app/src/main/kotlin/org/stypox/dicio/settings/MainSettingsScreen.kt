@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -25,6 +26,12 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import org.stypox.dicio.io.MicGain
+import org.stypox.dicio.settings.ui.IntSetting
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -143,6 +150,20 @@ private fun MainSettingsScreen(
                 wakeDevice,
                 viewModel::setWakeDevice,
             )
+        }
+        item {
+            val context = LocalContext.current
+            var gain by remember { mutableIntStateOf(MicGain.get(context)) }
+            IntSetting(
+                title = "Microphone boost",
+                minimum = MicGain.MIN,
+                maximum = MicGain.MAX,
+                icon = Icons.Default.Mic,
+                description = { "x$it. Raise it if Dicio does not hear you well (wake word and speech); too high distorts." },
+            ).Render(gain) {
+                gain = it
+                MicGain.set(context, it)
+            }
         }
         if (wakeDevice == WakeDevice.WAKE_DEVICE_OWW) {
             /* OpenWakeWord-specific settings */
