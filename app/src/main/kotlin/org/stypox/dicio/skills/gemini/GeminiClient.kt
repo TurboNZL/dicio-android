@@ -1,6 +1,7 @@
 package org.stypox.dicio.skills.gemini
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -27,8 +28,31 @@ object GeminiClient {
         .callTimeout(30, TimeUnit.SECONDS)
         .build()
 
-    /** @throws IOException on network/API errors, with a message suitable for logs */
-    suspend fun ask(apiKey: String, model: String, question: String): String =
+    /** Tried in order after the chosen model when Google says it is overloaded. */
+    private val FALLBACK_MODELS = listOf("gemini-2.5-flash", "gemini-2.5-flash-lite")
+
+    private class Overloaded(message: String) : IOException(message)
+
+    /**
+     * Asks [model]; on overload (HTTP 429/500/503) retries once, then tries the fallback models.
+     * @throws IOException on network/API errors, with a message suitable for logs
+     */
+    suspend fun ask(apiKey: String, model: String, question: String): String {
+        var last: IOException? = null
+        for (m in (listOf(model) + FALLBACK_MODELS).distinct()) {
+            repeat(2) { attempt ->
+                try {
+                    return askOnce(apiKey, m, question)
+                } catch (e: Overloaded) {
+                    last = e
+                    if (attempt == 0) delay(1000)
+                }
+            }
+        }
+        throw last ?: IOException("Gemini unavailable")
+    }
+
+    private suspend fun askOnce(apiKey: String, model: String, question: String): String =
         withContext(Dispatchers.IO) {
             val body = JSONObject()
                 .put(
@@ -53,6 +77,9 @@ object GeminiClient {
 
             client.newCall(request).execute().use { response ->
                 val text = response.body?.string() ?: ""
+                if (response.code == 429 || response.code == 500 || response.code == 503) {
+                    throw Overloaded("Gemini HTTP ${response.code} ($model): ${text.take(300)}")
+                }
                 if (!response.isSuccessful) {
                     throw IOException("Gemini HTTP ${response.code}: ${text.take(300)}")
                 }
