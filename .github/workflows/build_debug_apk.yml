@@ -1,13 +1,25 @@
-name: Build debug APK
+name: Build signed APK
+
 on:
   workflow_dispatch:
   push:
     branches: [claude/gemini-skill]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      TURBOSUITE_SIGNING_PASS: ${{ secrets.TURBOSUITE_SIGNING_PASS }}
     steps:
+      - name: Require the TurboSuite signing secret
+        run: |
+          if [ -z "$TURBOSUITE_SIGNING_PASS" ]; then
+            echo "::error::Secret TURBOSUITE_SIGNING_PASS is missing. Set it with: gh secret set TURBOSUITE_SIGNING_PASS --repo ${{ github.repository }}"
+            exit 1
+          fi
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
@@ -16,7 +28,21 @@ jobs:
           cache: gradle
       - name: Build debug APK
         run: ./gradlew assembleDebug --stacktrace
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dicio-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+      - name: Sign with the TurboSuite key
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/k.jks.enc" https://raw.githubusercontent.com/TurboNZL/turboengine/main/signing/turbosuite-android.jks.enc
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in "$RUNNER_TEMP/k.jks.enc" -out "$RUNNER_TEMP/k.jks" -pass env:TURBOSUITE_SIGNING_PASS
+          APKSIGNER=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          SRC=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          "$APKSIGNER" sign --ks "$RUNNER_TEMP/k.jks" --ks-key-alias turbosuite \
+            --ks-pass env:TURBOSUITE_SIGNING_PASS --key-pass env:TURBOSUITE_SIGNING_PASS \
+            --out dicio-gemini.apk "$SRC"
+          "$APKSIGNER" verify --print-certs dicio-gemini.apk | head -3
+          rm -f "$RUNNER_TEMP/k.jks" "$RUNNER_TEMP/k.jks.enc"
+      - name: Publish as a release asset (plain .apk, not a zip)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete gemini-latest --yes --cleanup-tag || true
+          gh release create gemini-latest dicio-gemini.apk --prerelease --target "$GITHUB_SHA" \
+            --title "Dicio with Gemini (latest)" --notes "Signed with the TurboSuite key. Commit $GITHUB_SHA."
