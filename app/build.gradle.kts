@@ -169,6 +169,7 @@ dependencies {
     implementation(libs.protobuf.kotlin.lite)
     implementation(libs.protobuf.java.lite)
     implementation(libs.datastore)
+    implementation(libs.car.app)
 
     // Navigation
     implementation(libs.kotlin.serialization)

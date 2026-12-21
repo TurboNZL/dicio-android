@@ -91,19 +91,21 @@ class NavigationSkill(correspondingSkillInfo: SkillInfo, data: StandardRecognize
             .resolveActivity(ctx.android.packageManager) != null
         if (hereInstalled) {
             val coords = withContext(Dispatchers.IO) { geocode(ctx.android, cleanPlaceToNavigate) }
-            val hereIntent = if (coords != null) {
-                Intent(
-                    Intent.ACTION_VIEW,
-                    Uri.parse(
-                        "here.directions://v1.0/mylocation/" +
-                            "${coords.first},${coords.second},${Uri.encode(cleanPlaceToNavigate)}?m=d"
-                    ),
-                )
-            } else {
-                Intent(launchIntent)
-            }.setPackage(hereWeGo).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            ctx.android.startActivity(hereIntent)
-            return NavigationOutput(cleanPlaceToNavigate)
+            val candidates = buildList {
+                if (coords != null) {
+                    // different WeGo versions handle different links, try them in turn
+                    add("here.directions://v1.0/mylocation/${coords.first},${coords.second},${Uri.encode(cleanPlaceToNavigate)}?m=d")
+                    add("https://share.here.com/r/mylocation/${coords.first},${coords.second}?m=d")
+                }
+            }.map { Intent(Intent.ACTION_VIEW, Uri.parse(it)).setPackage(hereWeGo) } +
+                Intent(launchIntent).setPackage(hereWeGo)
+            val chosen = candidates.firstOrNull {
+                it.resolveActivity(ctx.android.packageManager) != null
+            }
+            if (chosen != null) {
+                ctx.android.startActivity(chosen.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return NavigationOutput(cleanPlaceToNavigate)
+            }
         }
 
         ctx.android.startActivity(launchIntent)
