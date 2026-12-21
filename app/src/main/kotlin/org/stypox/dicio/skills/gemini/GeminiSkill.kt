@@ -16,7 +16,7 @@ class GeminiSkill(
             is Gemini.Ask -> inputData.question
         }?.trim()
         if (question.isNullOrEmpty()) {
-            return GeminiOutput.Failed
+            return GeminiOutput.Failed("empty question")
         }
         return GeminiAsk.ask(ctx, question)
     }

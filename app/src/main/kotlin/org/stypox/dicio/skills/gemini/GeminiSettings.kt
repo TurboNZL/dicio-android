@@ -1,0 +1,23 @@
+package org.stypox.dicio.skills.gemini
+
+import android.content.Context
+
+/** Gemini settings, stored in plain SharedPreferences (written synchronously with commit()). */
+object GeminiSettings {
+    private const val FILE = "skill_settings_gemini"
+    private const val KEY_API_KEY = "api_key"
+    private const val KEY_MODEL = "model"
+
+    private fun prefs(context: Context) =
+        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+
+    fun getApiKey(context: Context): String = prefs(context).getString(KEY_API_KEY, "")?.trim() ?: ""
+    fun setApiKey(context: Context, value: String) {
+        prefs(context).edit().putString(KEY_API_KEY, value.trim()).commit()
+    }
+
+    fun getModel(context: Context): String = prefs(context).getString(KEY_MODEL, "")?.trim() ?: ""
+    fun setModel(context: Context, value: String) {
+        prefs(context).edit().putString(KEY_MODEL, value.trim()).commit()
+    }
+}

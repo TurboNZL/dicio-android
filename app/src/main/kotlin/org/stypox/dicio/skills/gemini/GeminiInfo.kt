@@ -5,15 +5,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
-import androidx.datastore.dataStore
-import kotlinx.coroutines.launch
 import org.dicio.skill.context.SkillContext
 import org.dicio.skill.skill.Skill
 import org.dicio.skill.skill.SkillInfo
@@ -37,29 +35,20 @@ object GeminiInfo : SkillInfo("gemini") {
         return GeminiSkill(GeminiInfo, data)
     }
 
-    internal val Context.geminiDataStore by dataStore(
-        fileName = "skill_settings_gemini.pb",
-        serializer = SkillSettingsGeminiSerializer,
-        corruptionHandler = ReplaceFileCorruptionHandler {
-            SkillSettingsGeminiSerializer.defaultValue
-        },
-    )
-
     override val renderSettings: @Composable () -> Unit get() = @Composable {
-        val dataStore = LocalContext.current.geminiDataStore
-        val data by dataStore.data.collectAsState(SkillSettingsGeminiSerializer.defaultValue)
-        val scope = rememberCoroutineScope()
+        val context = LocalContext.current
+        var apiKey by remember { mutableStateOf(GeminiSettings.getApiKey(context)) }
+        var model by remember { mutableStateOf(GeminiSettings.getModel(context)) }
 
         Column {
             StringSetting(
                 title = stringResource(R.string.pref_gemini_api_key),
                 descriptionWhenEmpty = stringResource(R.string.pref_gemini_api_key_empty),
             ).Render(
-                value = data.apiKey,
-                onValueChange = { apiKey ->
-                    scope.launch {
-                        dataStore.updateData { it.toBuilder().setApiKey(apiKey.trim()).build() }
-                    }
+                value = apiKey,
+                onValueChange = {
+                    apiKey = it.trim()
+                    GeminiSettings.setApiKey(context, apiKey)
                 },
             )
 
@@ -67,11 +56,10 @@ object GeminiInfo : SkillInfo("gemini") {
                 title = stringResource(R.string.pref_gemini_model),
                 descriptionWhenEmpty = GeminiClient.DEFAULT_MODEL,
             ).Render(
-                value = data.model,
-                onValueChange = { model ->
-                    scope.launch {
-                        dataStore.updateData { it.toBuilder().setModel(model.trim()).build() }
-                    }
+                value = model,
+                onValueChange = {
+                    model = it.trim()
+                    GeminiSettings.setModel(context, model)
                 },
             )
         }

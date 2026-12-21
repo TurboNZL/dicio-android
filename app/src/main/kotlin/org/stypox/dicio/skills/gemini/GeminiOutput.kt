@@ -15,8 +15,9 @@ sealed interface GeminiOutput : HeadlineSpeechSkillOutput {
             ctx.getString(R.string.skill_gemini_no_api_key)
     }
 
-    object Failed : GeminiOutput {
+    data class Failed(val reason: String = "") : GeminiOutput {
         override fun getSpeechOutput(ctx: SkillContext): String =
-            ctx.getString(R.string.skill_gemini_failed)
+            ctx.getString(R.string.skill_gemini_failed) +
+                if (reason.isBlank()) "" else ": " + reason.take(200)
     }
 }
