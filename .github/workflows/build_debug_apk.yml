@@ -1,4 +1,4 @@
-name: Build signed APK
+name: Build signed TurboDroid Auto APK
 
 on:
   workflow_dispatch:
@@ -36,13 +36,13 @@ jobs:
           SRC=$(ls app/build/outputs/apk/debug/*.apk | head -1)
           "$APKSIGNER" sign --ks "$RUNNER_TEMP/k.jks" --ks-key-alias turbosuite \
             --ks-pass env:TURBOSUITE_SIGNING_PASS --key-pass env:TURBOSUITE_SIGNING_PASS \
-            --out dicio-gemini.apk "$SRC"
-          "$APKSIGNER" verify --print-certs dicio-gemini.apk | head -3
+            --out turbodroid-auto.apk "$SRC"
+          "$APKSIGNER" verify --print-certs turbodroid-auto.apk | head -3
           rm -f "$RUNNER_TEMP/k.jks" "$RUNNER_TEMP/k.jks.enc"
       - name: Publish as a release asset (plain .apk, not a zip)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete gemini-latest --yes --cleanup-tag || true
-          gh release create gemini-latest dicio-gemini.apk --prerelease --target "$GITHUB_SHA" \
-            --title "Dicio with Gemini (latest)" --notes "Signed with the TurboSuite key. Commit $GITHUB_SHA."
+          gh release create gemini-latest turbodroid-auto.apk --prerelease --target "$GITHUB_SHA" \
+            --title "TurboDroid Auto (latest)" --notes "Signed with the TurboSuite key. Commit $GITHUB_SHA."

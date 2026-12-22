@@ -21,7 +21,7 @@ import java.util.concurrent.TimeUnit
  */
 object GeminiUpdater {
     private const val RELEASE_URL =
-        "https://api.github.com/repos/TurboNZL/dicio-android/releases/tags/gemini-latest"
+        "https://api.github.com/repos/TurboNZL/turbodroid-auto/releases/tags/gemini-latest"
 
     class Latest(val commit: String, val apkUrl: String)
 
@@ -47,7 +47,7 @@ object GeminiUpdater {
 
     suspend fun download(context: Context, url: String): File = withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, "updates").apply { mkdirs() }
-        val file = File(dir, "dicio-gemini.apk")
+        val file = File(dir, "turbodroid-auto.apk")
         client.newCall(Request.Builder().url(url).build()).execute().use { response ->
             if (!response.isSuccessful) throw IOException("Download HTTP ${response.code}")
             response.body!!.byteStream().use { input ->
