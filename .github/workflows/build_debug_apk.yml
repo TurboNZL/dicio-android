@@ -26,6 +26,8 @@ jobs:
           java-version: 21
           distribution: temurin
           cache: gradle
+      - name: TurboSuite version (2026.M.N)
+        run: echo "VERSION_NAME=$(date -u +%Y.%-m).${{ github.run_number }}" >> "$GITHUB_ENV"
       - name: Build debug APK
         run: ./gradlew assembleDebug --stacktrace
       - name: Sign with the TurboSuite key
@@ -45,4 +47,4 @@ jobs:
         run: |
           gh release delete gemini-latest --yes --cleanup-tag || true
           gh release create gemini-latest turbodroid-auto.apk --prerelease --target "$GITHUB_SHA" \
-            --title "TurboDroid Auto (latest)" --notes "Signed with the TurboSuite key. Commit $GITHUB_SHA."
+            --title "TurboDroid Auto $VERSION_NAME" --notes "Version $VERSION_NAME, signed with the TurboSuite key. Commit $GITHUB_SHA."

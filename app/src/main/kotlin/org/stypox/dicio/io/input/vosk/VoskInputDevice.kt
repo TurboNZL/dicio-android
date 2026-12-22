@@ -110,7 +110,14 @@ class VoskInputDevice(
 
     private fun init(locale: Locale): VoskState {
         // choose the model url based on the locale
-        val modelUrl = LocaleUtils.resolveValueForSupportedLocale(locale, MODEL_URLS)
+        val defaultModelUrl = LocaleUtils.resolveValueForSupportedLocale(locale, MODEL_URLS)
+        val modelUrl = if (defaultModelUrl != null && defaultModelUrl == MODEL_URLS["en"] &&
+            SpeechModel.isLarge(appContext)
+        ) {
+            SpeechModel.LARGE_EN_URL
+        } else {
+            defaultModelUrl
+        }
 
         // the model url may change if the user changes app language, or in case of model updates
         val modelUrlChanged = try {

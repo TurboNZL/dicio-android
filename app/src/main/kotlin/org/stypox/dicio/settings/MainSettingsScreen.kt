@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.UploadFile
@@ -27,10 +28,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import org.stypox.dicio.io.MicGain
+import org.stypox.dicio.io.CarState
+import org.stypox.dicio.io.input.vosk.SpeechModel
+import org.stypox.dicio.settings.ui.BooleanSetting
 import org.stypox.dicio.settings.ui.IntSetting
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -163,6 +168,32 @@ private fun MainSettingsScreen(
             ).Render(gain) {
                 gain = it
                 MicGain.set(context, it)
+            }
+        }
+        item {
+            val context = LocalContext.current
+            var mark by remember { mutableStateOf(CarState.isMarkEnabled(context)) }
+            BooleanSetting(
+                title = "Mark Android Auto requests",
+                icon = Icons.Default.DirectionsCar,
+                descriptionOff = "Off",
+                descriptionOn = "Questions and answers asked while connected to Android Auto are shown in blue with a car icon",
+            ).Render(mark) {
+                mark = it
+                CarState.setMarkEnabled(context, it)
+            }
+        }
+        item {
+            val context = LocalContext.current
+            var large by remember { mutableStateOf(SpeechModel.isLarge(context)) }
+            BooleanSetting(
+                title = "Large English speech model",
+                icon = Icons.Default.Mic,
+                descriptionOff = "Small model (40 MB, fast). Turn on for better accuracy",
+                descriptionOn = "Large model (130 MB, more accurate, uses more memory). Restart the app, then tap the microphone to download it",
+            ).Render(large) {
+                large = it
+                SpeechModel.setLarge(context, it)
             }
         }
         if (wakeDevice == WakeDevice.WAKE_DEVICE_OWW) {

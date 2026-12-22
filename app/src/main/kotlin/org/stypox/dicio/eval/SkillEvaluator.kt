@@ -22,6 +22,7 @@ import org.stypox.dicio.io.input.InputEvent
 import org.stypox.dicio.ui.home.Interaction
 import org.stypox.dicio.ui.home.InteractionLog
 import org.stypox.dicio.ui.home.PendingQuestion
+import org.stypox.dicio.io.CarState
 import org.stypox.dicio.ui.home.QuestionAnswer
 import javax.inject.Singleton
 import org.dicio.skill.standard.util.MatchHelper
@@ -73,6 +74,7 @@ class SkillEvaluatorImpl(
                         userInput = event.utterances[0].first,
                         continuesLastInteraction = skillRanker.hasAnyBatches(),
                         skillBeingEvaluated = null,
+                    fromCar = CarState.isMarking(),
                     )
                 )
                 evaluateMatchingSkill(event.utterances.map { it.first })
@@ -89,6 +91,7 @@ class SkillEvaluatorImpl(
                         // to continue an interaction/conversation)
                         continuesLastInteraction = skillRanker.hasAnyBatches(),
                         skillBeingEvaluated = null,
+                    fromCar = CarState.isMarking(),
                     )
                 )
             }
@@ -122,6 +125,7 @@ class SkillEvaluatorImpl(
                 // interaction/conversation is done through the stack of batches)
                 continuesLastInteraction = skillRanker.hasAnyBatches(),
                 skillBeingEvaluated = skillInfo,
+            fromCar = CarState.isMarking(),
             )
         )
 
@@ -190,7 +194,11 @@ class SkillEvaluatorImpl(
         val pendingContinuesLastInteraction = log.pendingQuestion?.continuesLastInteraction
             ?: skillRanker.hasAnyBatches()
         val pendingSkill = log.pendingQuestion?.skillBeingEvaluated
-        val questionAnswer = QuestionAnswer(pendingUserInput, skillOutput)
+        val questionAnswer = QuestionAnswer(
+            pendingUserInput,
+            skillOutput,
+            log.pendingQuestion?.fromCar ?: CarState.isMarking(),
+        )
 
         _state.value = log.copy(
             interactions = log.interactions.toMutableList().also { inters ->

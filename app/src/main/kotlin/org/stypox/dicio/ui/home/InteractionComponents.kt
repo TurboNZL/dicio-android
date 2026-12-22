@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -55,6 +56,8 @@ import org.stypox.dicio.ui.util.SkillOutputPreviews
 import org.stypox.dicio.ui.util.UserInputPreviews
 import org.stypox.dicio.ui.util.WakeStatesPreviews
 import kotlin.math.absoluteValue
+
+private val CarBlue = Color(0xFF1B5FA8)
 
 @Composable
 fun InteractionList(
@@ -120,11 +123,12 @@ fun InteractionList(
                         ConfirmedQuestionCard(
                             userInput = it.question,
                             onClick = onConfirmedQuestionClick,
+                            fromCar = it.fromCar,
                         )
                     }
                 }
                 countedItem(canBeAnchor = it.question == null) {
-                    SkillAnswerCard {
+                    SkillAnswerCard(fromCar = it.fromCar) {
                         it.answer.GraphicalOutput(ctx = skillContext)
                     }
                 }
@@ -140,7 +144,7 @@ fun InteractionList(
 
             if (pendingQuestion.skillBeingEvaluated == null) {
                 countedItem(canBeAnchor = true) {
-                    PendingQuestionCard(userInput = pendingQuestion.userInput)
+                    PendingQuestionCard(userInput = pendingQuestion.userInput, fromCar = pendingQuestion.fromCar)
                 }
                 countedItem(canBeAnchor = false) {
                     // still include a spacer in place of the LoadingAnswerCard, so that when the
@@ -154,6 +158,7 @@ fun InteractionList(
                     ConfirmedQuestionCard(
                         userInput = pendingQuestion.userInput,
                         onClick = onConfirmedQuestionClick,
+                        fromCar = pendingQuestion.fromCar,
                     )
                 }
                 countedItem(canBeAnchor = false) {
@@ -204,14 +209,20 @@ fun InteractionListPreview(
 
 @Preview
 @Composable
-fun PendingQuestionCard(@PreviewParameter(UserInputPreviews::class) userInput: String) {
-    MessageCard(containerColor = MaterialTheme.colorScheme.tertiaryContainer) {
+fun PendingQuestionCard(
+    @PreviewParameter(UserInputPreviews::class) userInput: String,
+    fromCar: Boolean = false,
+) {
+    MessageCard(
+        containerColor = if (fromCar) CarBlue else MaterialTheme.colorScheme.tertiaryContainer,
+        contentColor = if (fromCar) Color.White else null,
+    ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.padding(12.dp),
         ) {
             Icon(
-                imageVector = Icons.Default.Person,
+                imageVector = if (fromCar) Icons.Default.DirectionsCar else Icons.Default.Person,
                 contentDescription = null,
             )
             Text(
@@ -228,9 +239,11 @@ fun PendingQuestionCard(@PreviewParameter(UserInputPreviews::class) userInput: S
 fun ConfirmedQuestionCard(
     @PreviewParameter(UserInputPreviews::class) userInput: String,
     onClick: (String) -> Unit = {},
+    fromCar: Boolean = false,
 ) {
     MessageCard(
-        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+        containerColor = if (fromCar) CarBlue else MaterialTheme.colorScheme.tertiaryContainer,
+        contentColor = if (fromCar) Color.White else null,
         onClick = { onClick(userInput) },
     ) {
         Row(
@@ -238,7 +251,7 @@ fun ConfirmedQuestionCard(
             modifier = Modifier.padding(12.dp),
         ) {
             Icon(
-                imageVector = Icons.Default.Person,
+                imageVector = if (fromCar) Icons.Default.DirectionsCar else Icons.Default.Person,
                 contentDescription = null,
             )
             Text(
@@ -273,15 +286,30 @@ fun LoadingAnswerCard(@PreviewParameter(SkillInfoPreviews::class) skill: SkillIn
 }
 
 @Composable
-fun SkillAnswerCard(content: @Composable BoxScope.() -> Unit) {
-    MessageCard(containerColor = MaterialTheme.colorScheme.secondaryContainer) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(8.dp),
-            content = content,
-        )
+fun SkillAnswerCard(fromCar: Boolean = false, content: @Composable BoxScope.() -> Unit) {
+    MessageCard(
+        containerColor = if (fromCar) CarBlue else MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = if (fromCar) Color.White else null,
+    ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(8.dp),
+                content = content,
+            )
+            if (fromCar) {
+                Icon(
+                    imageVector = Icons.Default.DirectionsCar,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(6.dp)
+                        .size(16.dp),
+                )
+            }
+        }
     }
 }
 
@@ -296,10 +324,15 @@ fun SkillAnswerCardPreview(@PreviewParameter(SkillOutputPreviews::class) skillOu
 @Composable
 fun MessageCard(
     containerColor: Color,
+    contentColor: Color? = null,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val colors = CardDefaults.cardColors(containerColor = containerColor)
+    val colors = if (contentColor == null) {
+        CardDefaults.cardColors(containerColor = containerColor)
+    } else {
+        CardDefaults.cardColors(containerColor = containerColor, contentColor = contentColor)
+    }
     val modifier = Modifier
         .fillMaxWidth()
         .padding(horizontal = 8.dp)

@@ -14,6 +14,7 @@ import org.stypox.dicio.util.checkPermissions
 class App : Application() {
     override fun onCreate() {
         super.onCreate()
+        org.stypox.dicio.io.CarState.init(this)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             checkPermissions(this, Manifest.permission.POST_NOTIFICATIONS)
         ) {

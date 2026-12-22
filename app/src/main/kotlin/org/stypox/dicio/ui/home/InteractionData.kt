@@ -6,6 +6,7 @@ import org.dicio.skill.skill.SkillOutput
 data class QuestionAnswer(
     val question: String?,
     val answer: SkillOutput,
+    val fromCar: Boolean = false,
 )
 
 data class Interaction(
@@ -17,6 +18,7 @@ data class PendingQuestion(
     val userInput: String,
     val continuesLastInteraction: Boolean,
     val skillBeingEvaluated: SkillInfo?,
+    val fromCar: Boolean = false,
 )
 
 data class InteractionLog(
