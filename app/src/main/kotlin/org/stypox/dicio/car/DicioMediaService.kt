@@ -1,6 +1,7 @@
 package org.stypox.dicio.car
 
 import android.media.MediaDescription
+import android.media.MediaMetadata
 import android.media.browse.MediaBrowser.MediaItem
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
@@ -11,14 +12,12 @@ import android.service.media.MediaBrowserService
 import dagger.hilt.android.AndroidEntryPoint
 import org.stypox.dicio.di.SttInputDeviceWrapper
 import org.stypox.dicio.eval.SkillEvaluator
-import org.stypox.dicio.io.input.InputEvent
 import javax.inject.Inject
 
 /**
- * Makes Dicio show up in Android Auto as a media app (like any music player). Voice works through
- * the car's own assistant: say "Hey Google, play <what you want to ask> on Dicio" and the text is
- * handed to Dicio's skills; or open Dicio in the car and tap "Tap to talk" (uses the phone mic).
- * Answers are spoken through Dicio's normal speech output.
+ * Makes Dicio show up in Android Auto as a media app (like any music player). Open Dicio in the
+ * car and tap "Tap to talk": Dicio listens through the phone microphone and speaks the answer
+ * through its normal speech output. No Google assistant is involved.
  */
 @AndroidEntryPoint
 class DicioMediaService : MediaBrowserService() {
@@ -35,17 +34,8 @@ class DicioMediaService : MediaBrowserService() {
         session = MediaSession(this, "Dicio")
         session.setCallback(object : MediaSession.Callback() {
             override fun onPlay() = listen()
+            override fun onPause() {}
             override fun onPlayFromMediaId(mediaId: String?, extras: Bundle?) = listen()
-            override fun onPlayFromSearch(query: String?, extras: Bundle?) {
-                if (query.isNullOrBlank()) {
-                    listen()
-                } else {
-                    markBusy()
-                    skillEvaluator.processInputEvent(
-                        InputEvent.Final(listOf(Pair(query.trim(), 1.0f)))
-                    )
-                }
-            }
         })
         setState(PlaybackState.STATE_PAUSED)
         session.isActive = true
@@ -59,16 +49,25 @@ class DicioMediaService : MediaBrowserService() {
 
     /** Shows "playing" for a few seconds so the car UI treats the request as accepted. */
     private fun markBusy() {
+        // the car UI waits for a "now playing" item; without metadata it times out with
+        // "Getting your selection" and then shows an error
+        session.setMetadata(
+            MediaMetadata.Builder()
+                .putString(MediaMetadata.METADATA_KEY_MEDIA_ID, "listen")
+                .putString(MediaMetadata.METADATA_KEY_TITLE, "Dicio")
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, "Listening...")
+                .build()
+        )
         setState(PlaybackState.STATE_PLAYING)
         handler.removeCallbacksAndMessages(null)
-        handler.postDelayed({ setState(PlaybackState.STATE_PAUSED) }, 6000)
+        handler.postDelayed({ setState(PlaybackState.STATE_PAUSED) }, 15000)
     }
 
     private fun setState(state: Int) {
         session.setPlaybackState(
             PlaybackState.Builder()
                 .setActions(
-                    PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PLAY_FROM_SEARCH or
+                    PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or
                         PlaybackState.ACTION_PLAY_FROM_MEDIA_ID
                 )
                 .setState(state, 0, 1f)
@@ -89,7 +88,7 @@ class DicioMediaService : MediaBrowserService() {
             MediaDescription.Builder()
                 .setMediaId("listen")
                 .setTitle("Tap to talk")
-                .setSubtitle("Ask Dicio (or say: Hey Google, play ... on Dicio)")
+                .setSubtitle("Ask Dicio (uses the phone microphone)")
                 .build(),
             MediaItem.FLAG_PLAYABLE,
         )
