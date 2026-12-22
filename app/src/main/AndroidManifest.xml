@@ -144,17 +144,13 @@
         <meta-data
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />
-        <meta-data
-            android:name="androidx.car.app.minCarApiLevel"
-            android:value="5" />
         <service
-            android:name=".car.DicioCarAppService"
+            android:name=".car.DicioMediaService"
             android:exported="true"
             android:icon="@mipmap/ic_launcher"
             android:label="Dicio">
             <intent-filter>
-                <action android:name="androidx.car.app.CarAppService" />
-                <category android:name="androidx.car.app.category.IOT" />
+                <action android:name="android.media.browse.MediaBrowserService" />
             </intent-filter>
         </service>
     </application>
