@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 
@@ -16,6 +17,8 @@ object DuckFocus {
     private val handler = Handler(Looper.getMainLooper())
     private var audioManager: AudioManager? = null
     private var request: AudioFocusRequest? = null
+    private var held = false
+    private val listener = AudioManager.OnAudioFocusChangeListener { }
     private val releaseRunnable = Runnable { release() }
 
     private fun prefs(context: Context) =
@@ -32,18 +35,25 @@ object DuckFocus {
         val am = audioManager
             ?: (context.applicationContext.getSystemService(Context.AUDIO_SERVICE) as AudioManager)
                 .also { audioManager = it }
-        if (request == null) {
-            val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
-                .setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ASSISTANT)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                        .build()
-                )
-                .setOnAudioFocusChangeListener { }
-                .build()
-            if (am.requestAudioFocus(req) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
-                request = req
+        if (!held) {
+            held = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val req = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                    .setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ASSISTANT)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                            .build()
+                    )
+                    .setOnAudioFocusChangeListener { }
+                    .build()
+                val granted = am.requestAudioFocus(req) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+                if (granted) request = req
+                granted
+            } else {
+                @Suppress("DEPRECATION")
+                am.requestAudioFocus(
+                    listener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
+                ) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
             }
         }
         handler.removeCallbacks(releaseRunnable)
@@ -53,8 +63,15 @@ object DuckFocus {
     @Synchronized
     fun release() {
         handler.removeCallbacks(releaseRunnable)
-        val req = request ?: return
-        audioManager?.abandonAudioFocusRequest(req)
-        request = null
+        if (!held) return
+        held = false
+        val am = audioManager ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            request?.let { am.abandonAudioFocusRequest(it) }
+            request = null
+        } else {
+            @Suppress("DEPRECATION")
+            am.abandonAudioFocus(listener)
+        }
     }
 }

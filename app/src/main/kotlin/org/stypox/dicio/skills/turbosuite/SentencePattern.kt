@@ -5,13 +5,19 @@ package org.stypox.dicio.skills.turbosuite
  * provided by other apps (as data) can be matched without compiling them into the app:
  * words, `.name.` free-text captures, `(a|b)` groups, and `?` after a word or group for "optional".
  */
-class SentencePattern private constructor(private val regex: Regex, private val literalWords: Int) {
+class SentencePattern private constructor(
+    private val regex: Regex,
+    private val literalWords: Int,
+    private val captureNames: List<String>,
+) {
     class Match(val captures: Map<String, String>, val score: Float)
 
     fun match(input: String): Match? {
         val m = regex.matchEntire(input) ?: return null
-        val names = Regex("\\(\\?<([a-z0-9]+)>").findAll(regex.pattern).map { it.groupValues[1] }.toList()
-        val captures = names.associateWith { (m.groups[it]?.value ?: "").trim() }
+        // numbered groups only (named groups need Android 8); the only capturing groups are the free-text ones
+        val captures = captureNames.withIndex().associate { (i, name) ->
+            name to (m.groupValues.getOrNull(i + 1) ?: "").trim()
+        }
         val capturedWords = captures.values.sumOf { it.split(" ").count { w -> w.isNotEmpty() } }
         val total = (literalWords + capturedWords).coerceAtLeast(1)
         // the more of the sentence is fixed words (not free text), the surer the match
@@ -21,6 +27,7 @@ class SentencePattern private constructor(private val regex: Regex, private val 
     private class Parser(val s: String) {
         var i = 0
         var literals = 0
+        val names = mutableListOf<String>()
 
         fun parseAlternatives(): String {
             val alts = mutableListOf(parseSequence())
@@ -64,7 +71,8 @@ class SentencePattern private constructor(private val regex: Regex, private val 
                 if (end > i) {
                     val name = s.substring(i + 1, end).lowercase().filter { it.isLetterOrDigit() }
                     i = end + 1
-                    return "(?<$name>.+?)"
+                    names.add(name)
+                    return "(.+?)"
                 }
             }
             val start = i
@@ -80,7 +88,7 @@ class SentencePattern private constructor(private val regex: Regex, private val 
         fun compile(sentence: String): SentencePattern? = try {
             val p = Parser(sentence.trim())
             val body = p.parseAlternatives()
-            SentencePattern(Regex("^(?:$body)$", RegexOption.IGNORE_CASE), p.literals)
+            SentencePattern(Regex("^(?:$body)$", RegexOption.IGNORE_CASE), p.literals, p.names)
         } catch (_: Exception) {
             null
         }

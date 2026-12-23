@@ -36,6 +36,10 @@ class DicioMediaService : MediaBrowserService() {
             override fun onPlay() = listen()
             override fun onPause() = listen()
             override fun onPlayFromMediaId(mediaId: String?, extras: Bundle?) = listen()
+
+            // voice search (an assistant asking us to play something) is deliberately not used:
+            // Dicio listens through its own microphone paths only
+            override fun onPlayFromSearch(query: String?, extras: Bundle?) {}
         })
         setState(PlaybackState.STATE_PAUSED)
         session.isActive = true
