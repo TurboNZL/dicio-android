@@ -3,7 +3,7 @@ name: Build signed TurboDroid Auto APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, claude/gemini-skill]
+    branches: [main]
 
 permissions:
   contents: write
