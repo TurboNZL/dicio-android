@@ -41,7 +41,8 @@ android {
         buildConfigField("String", "BUILD_COMMIT", "\"${System.getenv("GITHUB_SHA") ?: "local"}\"")
 
         ndk {
-            abiFilters += arrayOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            abiFilters += (System.getenv("ABI_FILTER")?.split(",")
+                ?: listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
         }
     }
 

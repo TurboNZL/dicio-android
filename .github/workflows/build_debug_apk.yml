@@ -8,11 +8,18 @@ on:
 permissions:
   contents: write
 
+# a newer push replaces a build that is still running
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: ubuntu-latest
     env:
       TURBOSUITE_SIGNING_PASS: ${{ secrets.TURBOSUITE_SIGNING_PASS }}
+      # phone is arm64: one ABI makes the build faster and the APK about 4x smaller
+      ABI_FILTER: arm64-v8a
     steps:
       - name: Require the TurboSuite signing secret
         run: |
