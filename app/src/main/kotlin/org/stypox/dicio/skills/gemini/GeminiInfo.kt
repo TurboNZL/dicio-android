@@ -14,7 +14,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.launch
 import org.stypox.dicio.BuildConfig
-import org.stypox.dicio.settings.ui.SettingsItem
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -46,11 +45,6 @@ object GeminiInfo : SkillInfo("gemini") {
         var apiKey by remember { mutableStateOf(GeminiSettings.getApiKey(context)) }
         var model by remember { mutableStateOf(GeminiSettings.getModel(context)) }
 
-        val scope = rememberCoroutineScope()
-        var updateStatus by remember {
-            mutableStateOf("Installed: ${BuildConfig.BUILD_COMMIT.take(7)}. Tap to check for updates")
-        }
-
         Column {
             StringSetting(
                 title = stringResource(R.string.pref_gemini_api_key),
@@ -72,32 +66,6 @@ object GeminiInfo : SkillInfo("gemini") {
                     model = it.trim()
                     GeminiSettings.setModel(context, model)
                 },
-            )
-
-            SettingsItem(
-                modifier = Modifier.clickable {
-                    scope.launch {
-                        try {
-                            updateStatus = "Checking..."
-                            val latest = GeminiUpdater.fetchLatest()
-                            if (latest.commit.isNotEmpty() && latest.commit == BuildConfig.BUILD_COMMIT) {
-                                updateStatus = "Up to date (${latest.commit.take(7)})"
-                                return@launch
-                            }
-                            updateStatus = "Downloading ${latest.commit.take(7)}..."
-                            val apk = GeminiUpdater.download(context, latest.apkUrl)
-                            updateStatus = if (GeminiUpdater.install(context, apk)) {
-                                "Installing ${latest.commit.take(7)}..."
-                            } else {
-                                "Allow installs from Dicio, then tap again"
-                            }
-                        } catch (e: Exception) {
-                            updateStatus = "Update failed: ${e.message ?: e.javaClass.simpleName}"
-                        }
-                    }
-                },
-                title = "Check for updates",
-                description = updateStatus,
             )
         }
     }

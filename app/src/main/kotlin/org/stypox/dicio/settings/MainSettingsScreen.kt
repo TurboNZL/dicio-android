@@ -106,6 +106,7 @@ private fun MainSettingsScreen(
                 viewModel::setLanguage,
             )
         }
+        item { org.stypox.dicio.skills.gemini.UpdateSetting() }
         item {
             themeSetting().Render(
                 when (val theme = settings.theme) {
