@@ -160,6 +160,7 @@ class SttInputDeviceWrapperImpl(
     }
 
     override fun tryLoad(thenStartListeningEventListener: ((InputEvent) -> Unit)?): Boolean {
+        if (thenStartListeningEventListener != null) DuckFocus.acquire(appContext)
         return sttInputDevice?.tryLoad(if (thenStartListeningEventListener != null) {
             wrapEventListener(thenStartListeningEventListener)
         } else { null }) ?: false
@@ -170,6 +171,7 @@ class SttInputDeviceWrapperImpl(
     }
 
     override fun onClick(eventListener: (InputEvent) -> Unit) {
+        DuckFocus.acquire(appContext)
         sttInputDevice?.onClick(wrapEventListener(eventListener))
     }
 
