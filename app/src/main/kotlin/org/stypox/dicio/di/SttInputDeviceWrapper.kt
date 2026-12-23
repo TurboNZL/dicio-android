@@ -4,6 +4,7 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.MediaPlayer
 import androidx.datastore.core.DataStore
+import org.stypox.dicio.io.DuckFocus
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn

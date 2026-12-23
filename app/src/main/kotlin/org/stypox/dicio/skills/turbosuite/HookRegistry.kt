@@ -1,0 +1,161 @@
+package org.stypox.dicio.skills.turbosuite
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.ServiceConnection
+import android.os.Bundle
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.os.Message
+import android.os.Messenger
+import android.util.Log
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONObject
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.resume
+
+/**
+ * Client side of the TurboSuite voice hook contract (docs/turbosuite-hooks.md): finds apps that
+ * offer the `turbonzl.droidauto.HOOK` service, asks them for their commands, and runs them.
+ */
+object HookRegistry {
+    const val ACTION = "turbonzl.droidauto.HOOK"
+    private const val WHAT_DESCRIBE = 1
+    private const val WHAT_INVOKE = 2
+    private const val TAG = "HookRegistry"
+
+    class Command(
+        val appName: String,
+        val component: ComponentName,
+        val id: String,
+        val patterns: List<SentencePattern>,
+    )
+
+    @Volatile
+    var commands: List<Command> = emptyList()
+        private set
+
+    @Volatile
+    private var lastRefresh = 0L
+    private val refreshing = AtomicBoolean(false)
+    private val scope = CoroutineScope(Dispatchers.Default)
+
+    /** Refreshes in the background at most once a minute; scoring keeps using the cached list. */
+    fun ensureFresh(context: Context) {
+        if (System.currentTimeMillis() - lastRefresh < 60_000) return
+        if (!refreshing.compareAndSet(false, true)) return
+        val app = context.applicationContext
+        scope.launch {
+            try {
+                refresh(app)
+            } catch (e: Exception) {
+                Log.w(TAG, "refresh failed", e)
+            } finally {
+                lastRefresh = System.currentTimeMillis()
+                refreshing.set(false)
+            }
+        }
+    }
+
+    private suspend fun refresh(context: Context) {
+        val services = context.packageManager.queryIntentServices(Intent(ACTION), 0)
+        val found = mutableListOf<Command>()
+        for (info in services) {
+            val si = info.serviceInfo ?: continue
+            val component = ComponentName(si.packageName, si.name)
+            val reply = call(context, component, WHAT_DESCRIBE, "{\"v\":1}") ?: continue
+            try {
+                val json = JSONObject(reply)
+                val appName = json.optString("name", si.packageName)
+                val arr = json.getJSONArray("commands")
+                for (i in 0 until arr.length()) {
+                    val c = arr.getJSONObject(i)
+                    val sentences = c.getJSONArray("sentences")
+                    val patterns = (0 until sentences.length())
+                        .mapNotNull { SentencePattern.compile(sentences.getString(it)) }
+                    if (patterns.isNotEmpty()) {
+                        found.add(Command(appName, component, c.getString("id"), patterns))
+                    }
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "bad describe reply from ${si.packageName}", e)
+            }
+        }
+        commands = found
+    }
+
+    /** @return the app's `speech` text, or null if the app could not be reached */
+    suspend fun invoke(
+        context: Context,
+        command: Command,
+        captures: Map<String, String>,
+        lang: String,
+    ): Pair<Boolean, String>? {
+        val request = JSONObject()
+            .put("v", 1)
+            .put("command", command.id)
+            .put("captures", JSONObject(captures))
+            .put("lang", lang)
+        val reply = call(context.applicationContext, command.component, WHAT_INVOKE, request.toString())
+            ?: return null
+        return try {
+            val json = JSONObject(reply)
+            Pair(json.optBoolean("ok", true), json.optString("speech", ""))
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private suspend fun call(
+        context: Context,
+        component: ComponentName,
+        what: Int,
+        json: String,
+    ): String? = withTimeoutOrNull(5000) {
+        suspendCancellableCoroutine { cont ->
+            var connection: ServiceConnection? = null
+            fun finish(result: String?) {
+                if (cont.isActive) cont.resume(result)
+                connection?.let { try { context.unbindService(it) } catch (_: Exception) {} }
+            }
+            val replyTo = Messenger(Handler(Looper.getMainLooper()) { msg ->
+                finish(msg.data?.getString("json"))
+                true
+            })
+            connection = object : ServiceConnection {
+                override fun onServiceConnected(name: ComponentName, binder: IBinder) {
+                    val message = Message.obtain(null, what).apply {
+                        data = Bundle().apply { putString("json", json) }
+                        this.replyTo = replyTo
+                    }
+                    try {
+                        Messenger(binder).send(message)
+                    } catch (e: Exception) {
+                        finish(null)
+                    }
+                }
+
+                override fun onServiceDisconnected(name: ComponentName) {}
+            }
+            val ok = try {
+                context.bindService(
+                    Intent(ACTION).setComponent(component),
+                    connection,
+                    Context.BIND_AUTO_CREATE,
+                )
+            } catch (_: SecurityException) {
+                false
+            }
+            if (!ok) finish(null)
+            cont.invokeOnCancellation {
+                try { context.unbindService(connection) } catch (_: Exception) {}
+            }
+        }
+    }
+}

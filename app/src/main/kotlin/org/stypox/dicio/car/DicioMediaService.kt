@@ -34,7 +34,7 @@ class DicioMediaService : MediaBrowserService() {
         session = MediaSession(this, "Dicio")
         session.setCallback(object : MediaSession.Callback() {
             override fun onPlay() = listen()
-            override fun onPause() {}
+            override fun onPause() = listen()
             override fun onPlayFromMediaId(mediaId: String?, extras: Bundle?) = listen()
         })
         setState(PlaybackState.STATE_PAUSED)

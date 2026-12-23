@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import org.stypox.dicio.io.MicGain
 import org.stypox.dicio.io.CarState
+import org.stypox.dicio.io.DuckFocus
 import org.stypox.dicio.io.input.vosk.SpeechModel
 import org.stypox.dicio.settings.ui.BooleanSetting
 import org.stypox.dicio.settings.ui.IntSetting
@@ -181,6 +182,19 @@ private fun MainSettingsScreen(
             ).Render(mark) {
                 mark = it
                 CarState.setMarkEnabled(context, it)
+            }
+        }
+        item {
+            val context = LocalContext.current
+            var duck by remember { mutableStateOf(DuckFocus.isEnabled(context)) }
+            BooleanSetting(
+                title = "Lower music while Dicio listens and talks",
+                icon = Icons.Default.Mic,
+                descriptionOff = "Off",
+                descriptionOn = "Other apps' audio gets quieter until the answer has been spoken",
+            ).Render(duck) {
+                duck = it
+                DuckFocus.setEnabled(context, it)
             }
         }
         item {

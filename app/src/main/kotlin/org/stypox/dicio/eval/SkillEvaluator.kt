@@ -23,6 +23,7 @@ import org.stypox.dicio.ui.home.Interaction
 import org.stypox.dicio.ui.home.InteractionLog
 import org.stypox.dicio.ui.home.PendingQuestion
 import org.stypox.dicio.io.CarState
+import org.stypox.dicio.io.DuckFocus
 import org.stypox.dicio.ui.home.QuestionAnswer
 import javax.inject.Singleton
 import org.dicio.skill.standard.util.MatchHelper
@@ -66,6 +67,7 @@ class SkillEvaluatorImpl(
     private suspend fun suspendProcessInputEvent(event: InputEvent) {
         when (event) {
             is InputEvent.Error -> {
+                DuckFocus.release()
                 addErrorInteractionFromPending(event.throwable)
             }
             is InputEvent.Final -> {
@@ -80,6 +82,7 @@ class SkillEvaluatorImpl(
                 evaluateMatchingSkill(event.utterances.map { it.first })
             }
             InputEvent.None -> {
+                DuckFocus.release()
                 _state.value = _state.value.copy(pendingQuestion = null)
             }
             is InputEvent.Partial -> {
@@ -151,6 +154,11 @@ class SkillEvaluatorImpl(
                 }
             }
 
+            withContext(Dispatchers.Main) {
+                // restore other apps' volume once the answer has been spoken
+                skillContext.speechOutputDevice.runWhenFinishedSpeaking { DuckFocus.release() }
+            }
+
             when (interactionPlan) {
                 InteractionPlan.FinishInteraction -> {
                     // current conversation has ended, reset to the default batch of skills
@@ -185,6 +193,7 @@ class SkillEvaluatorImpl(
 
     private fun addErrorInteractionFromPending(throwable: Throwable) {
         Log.e(TAG, "Error while evaluating skills", throwable)
+        DuckFocus.release()
         addInteractionFromPending(ErrorSkillOutput(throwable, true))
     }
 
