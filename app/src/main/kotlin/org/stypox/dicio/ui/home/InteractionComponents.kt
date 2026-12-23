@@ -315,7 +315,13 @@ fun SkillAnswerCard(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(8.dp),
+                    // leave room under the corner badges so they never touch the text
+                    .padding(
+                        start = 8.dp,
+                        end = 8.dp,
+                        bottom = 8.dp,
+                        top = if (badge != null || fromCar) 28.dp else 8.dp,
+                    ),
                 content = content,
             )
             if (badge != null) {
@@ -325,7 +331,7 @@ fun SkillAnswerCard(
                     contentDescription = null,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .padding(6.dp)
+                        .padding(top = 10.dp, end = 12.dp)
                         .size(16.dp),
                 )
             }
@@ -335,7 +341,7 @@ fun SkillAnswerCard(
                     contentDescription = null,
                     modifier = Modifier
                         .align(Alignment.TopStart)
-                        .padding(6.dp)
+                        .padding(top = 10.dp, start = 12.dp)
                         .size(16.dp),
                 )
             }

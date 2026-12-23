@@ -1,6 +1,8 @@
 package org.stypox.dicio.skills.gemini
 
 import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +46,7 @@ fun UpdateSetting() {
             }
         },
         title = "Check for updates",
+        icon = Icons.Default.SystemUpdate,
         description = updateStatus,
     )
 }
