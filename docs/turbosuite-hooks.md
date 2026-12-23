@@ -8,10 +8,15 @@ TurboDroid Auto keeps doing speech recognition and sentence matching locally. A 
 wants voice control only provides **data** (its sentences) and a **small service** that runs a command.
 
 ## Discovery
-An app offers hooks by declaring an exported service with the action `turbonzl.droidauto.HOOK`,
-protected by the permission `turbonzl.droidauto.permission.HOOK` (`protectionLevel="signature"`).
-All TurboSuite apps share one signing key, so only they can call each other. Every app that takes part
-declares the same permission.
+An app offers hooks by declaring an exported service with the action `turbonzl.droidauto.HOOK`.
+
+## Trust (both directions are checked, because TurboSuite apps are not all signed with one key yet)
+- The **service** checks every message: the caller's package must be `turbonzl.turbodroidauto.android`
+  and its signing certificate must have the TurboSuite key's SHA-256
+  (`5039379be5058a5ed1c1299b79ecf2304efda0e1fe75e8e62d91d656f5a11364`). Use `Message.sendingUid`.
+- **TurboDroid Auto** only talks to services of apps signed with its own key or on its list of known
+  TurboSuite package names (`app.turbokeep.android`, `app.turbomusic.android`).
+- No signature permission is used: Android would not grant it between apps with different keys.
 
 ## Messages (bound `Messenger` service, JSON in the `json` string extra of the Bundle)
 - `what = 1` DESCRIBE. Reply `what = 1`:

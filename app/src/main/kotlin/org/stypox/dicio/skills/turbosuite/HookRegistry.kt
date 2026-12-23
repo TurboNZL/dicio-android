@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
@@ -29,6 +30,7 @@ object HookRegistry {
     private const val WHAT_DESCRIBE = 1
     private const val WHAT_INVOKE = 2
     private const val TAG = "HookRegistry"
+    private val TRUSTED_PACKAGES = setOf("app.turbokeep.android", "app.turbomusic.android")
 
     class Command(
         val appName: String,
@@ -68,6 +70,12 @@ object HookRegistry {
         val found = mutableListOf<Command>()
         for (info in services) {
             val si = info.serviceInfo ?: continue
+            // only talk to TurboSuite apps: signed like this app, or one of the known apps
+            // (TurboSuite apps are not all signed with the same key yet)
+            val trusted = si.packageName in TRUSTED_PACKAGES ||
+                context.packageManager.checkSignatures(context.packageName, si.packageName) ==
+                PackageManager.SIGNATURE_MATCH
+            if (!trusted) continue
             val component = ComponentName(si.packageName, si.name)
             val reply = call(context, component, WHAT_DESCRIBE, "{\"v\":1}") ?: continue
             try {
