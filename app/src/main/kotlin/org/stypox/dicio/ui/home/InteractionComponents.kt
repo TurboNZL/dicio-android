@@ -17,6 +17,13 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DirectionsCar
+import org.stypox.dicio.skills.turbosuite.TurboSuiteOutput
+import org.stypox.dicio.skills.gemini.GeminiOutput
+import org.stypox.dicio.R
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -58,6 +65,14 @@ import org.stypox.dicio.ui.util.WakeStatesPreviews
 import kotlin.math.absoluteValue
 
 private val CarBlue = Color(0xFF1B5FA8)
+
+/** A small icon in the corner of an answer that says where it came from. */
+@Composable
+private fun answerBadge(answer: SkillOutput): Painter? = when (answer) {
+    is GeminiOutput -> rememberVectorPainter(Icons.Default.AutoAwesome)
+    is TurboSuiteOutput -> painterResource(R.drawable.turboengine_mark)
+    else -> null
+}
 
 @Composable
 fun InteractionList(
@@ -128,7 +143,7 @@ fun InteractionList(
                     }
                 }
                 countedItem(canBeAnchor = it.question == null) {
-                    SkillAnswerCard(fromCar = it.fromCar) {
+                    SkillAnswerCard(fromCar = it.fromCar, badge = answerBadge(it.answer)) {
                         it.answer.GraphicalOutput(ctx = skillContext)
                     }
                 }
@@ -286,7 +301,11 @@ fun LoadingAnswerCard(@PreviewParameter(SkillInfoPreviews::class) skill: SkillIn
 }
 
 @Composable
-fun SkillAnswerCard(fromCar: Boolean = false, content: @Composable BoxScope.() -> Unit) {
+fun SkillAnswerCard(
+    fromCar: Boolean = false,
+    badge: Painter? = null,
+    content: @Composable BoxScope.() -> Unit,
+) {
     MessageCard(
         containerColor = if (fromCar) CarBlue else MaterialTheme.colorScheme.secondaryContainer,
         contentColor = if (fromCar) Color.White else null,
@@ -299,6 +318,17 @@ fun SkillAnswerCard(fromCar: Boolean = false, content: @Composable BoxScope.() -
                     .padding(8.dp),
                 content = content,
             )
+            if (badge != null) {
+                // which source produced the answer (Gemini, a TurboSuite app)
+                Icon(
+                    painter = badge,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(6.dp)
+                        .size(16.dp),
+                )
+            }
             if (fromCar) {
                 Icon(
                     imageVector = Icons.Default.DirectionsCar,
