@@ -2,6 +2,9 @@ package org.stypox.dicio.skills.gemini
 
 import android.util.Log
 import org.dicio.skill.context.SkillContext
+import org.dicio.skill.skill.SkillOutput
+import org.stypox.dicio.skills.turbosuite.HookRegistry
+import org.stypox.dicio.skills.turbosuite.TurboSuiteOutput
 
 /** Shared by [GeminiSkill] and the text fallback skill. */
 object GeminiAsk {
@@ -11,25 +14,47 @@ object GeminiAsk {
     fun isConfigured(ctx: SkillContext): Boolean =
         GeminiSettings.getApiKey(ctx.android).isNotBlank()
 
-    suspend fun ask(ctx: SkillContext, question: String): GeminiOutput {
+    suspend fun ask(ctx: SkillContext, question: String): SkillOutput {
         val apiKey = GeminiSettings.getApiKey(ctx.android)
         if (apiKey.isBlank()) {
             return GeminiOutput.NoApiKey
         }
+        HookRegistry.ensureFresh(ctx.android)
+        val commands = HookRegistry.commands
+        val tools = commands.map { GeminiClient.Tool("${it.appName}/${it.id}", it.sentences) }
         return try {
-            GeminiOutput.Success(
-                GeminiClient.ask(
+            val reply = GeminiClient.ask(
                     apiKey = apiKey,
                     model = GeminiSettings.getModel(ctx.android)
                         .ifEmpty { GeminiSettings.getLastWorkingModel(ctx.android) }
                         .ifEmpty { GeminiClient.DEFAULT_MODEL },
                     question = question,
+                    tools = tools,
                     onModelWorked = { GeminiSettings.setLastWorkingModel(ctx.android, it) },
                 )
-            )
+            when (reply) {
+                is GeminiClient.Reply.Text -> GeminiOutput.Success(reply.text)
+                is GeminiClient.Reply.AppCall -> runCommand(ctx, commands, reply)
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Gemini request failed", e)
             GeminiOutput.Failed(e.message ?: e.javaClass.simpleName)
+        }
+    }
+
+    /** Gemini chose an app command: run it through the same hook the local matcher uses. */
+    private suspend fun runCommand(
+        ctx: SkillContext,
+        commands: List<HookRegistry.Command>,
+        call: GeminiClient.Reply.AppCall,
+    ): SkillOutput {
+        val command = commands.firstOrNull { "${it.appName}/${it.id}" == call.command }
+            ?: return GeminiOutput.Failed("unknown command ${call.command}")
+        val result = HookRegistry.invoke(ctx.android, command, call.args, ctx.sentencesLanguage)
+        return when {
+            result == null -> TurboSuiteOutput("${command.appName} did not answer")
+            result.second.isBlank() -> TurboSuiteOutput(if (result.first) "Done" else "That did not work")
+            else -> TurboSuiteOutput(result.second)
         }
     }
 }

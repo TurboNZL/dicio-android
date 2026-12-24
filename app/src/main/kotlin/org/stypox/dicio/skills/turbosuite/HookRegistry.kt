@@ -37,6 +37,7 @@ object HookRegistry {
         val component: ComponentName,
         val id: String,
         val patterns: List<SentencePattern>,
+        val sentences: List<String> = emptyList(),
     )
 
     @Volatile
@@ -88,7 +89,8 @@ object HookRegistry {
                     val patterns = (0 until sentences.length())
                         .mapNotNull { SentencePattern.compile(sentences.getString(it)) }
                     if (patterns.isNotEmpty()) {
-                        found.add(Command(appName, component, c.getString("id"), patterns))
+                        found.add(Command(appName, component, c.getString("id"), patterns,
+                            (0 until sentences.length()).map { sentences.getString(it) }))
                     }
                 }
             } catch (e: Exception) {
