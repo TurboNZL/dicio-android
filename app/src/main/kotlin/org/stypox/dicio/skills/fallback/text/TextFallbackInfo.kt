@@ -2,6 +2,7 @@ package org.stypox.dicio.skills.fallback.text
 
 import android.content.Context
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -19,7 +20,13 @@ object TextFallbackInfo : SkillInfo("text") {
 
     @Composable
     override fun icon() =
-        rememberVectorPainter(Icons.Default.Warning)
+        rememberVectorPainter(
+            // while Gemini answers unmatched requests the loading card should not show a warning
+            if (org.stypox.dicio.skills.gemini.GeminiSettings.getApiKey(
+                    androidx.compose.ui.platform.LocalContext.current
+                ).isNotBlank()
+            ) Icons.Default.AutoAwesome else Icons.Default.Warning
+        )
 
     override fun build(ctx: SkillContext): Skill<*> {
         return TextFallbackSkill(TextFallbackInfo)

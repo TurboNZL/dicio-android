@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Hub
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,10 +25,10 @@ import org.stypox.dicio.settings.ui.SettingsItem
 
 object TurboSuiteInfo : SkillInfo("turbosuite") {
     override fun name(context: Context) = "TurboSuite apps"
-    override fun sentenceExample(context: Context) = "Add milk to my shopping list"
+    override fun sentenceExample(context: Context) = "Add milk to my tasks"
 
     @Composable
-    override fun icon() = rememberVectorPainter(Icons.Default.Hub)
+    override fun icon() = androidx.compose.ui.res.painterResource(org.stypox.dicio.R.drawable.turboengine_mark)
 
     override fun build(ctx: SkillContext): Skill<*>? {
         HookRegistry.ensureFresh(ctx.android)
