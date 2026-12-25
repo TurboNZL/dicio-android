@@ -14,11 +14,47 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import org.stypox.dicio.settings.datastore.Theme
 import org.stypox.dicio.ui.theme.ThemeType.BLACK
 import org.stypox.dicio.ui.theme.ThemeType.DARK
 import org.stypox.dicio.ui.theme.ThemeType.LIGHT
+
+/*
+ * The TurboSuite look: the TurboEngine brand (near-black, the engine's red) as a Material 3 scheme. Used whenever dynamic colours are off.
+ */
+private val turboLight = lightColorScheme(
+    primary = Color(0xFFB30500), onPrimary = Color.White,
+    primaryContainer = Color(0xFFFFDAD4), onPrimaryContainer = Color(0xFF410000),
+    secondary = Color(0xFF5E5E6B), onSecondary = Color.White,
+    secondaryContainer = Color(0xFFE9E8F0), onSecondaryContainer = Color(0xFF1A1A22),
+    tertiary = Color(0xFF8A5100), onTertiary = Color.White,
+    tertiaryContainer = Color(0xFFFFDCBE), onTertiaryContainer = Color(0xFF2C1600),
+    background = Color(0xFFFBF9FA), onBackground = Color(0xFF1B1B1F),
+    surface = Color(0xFFFBF9FA), onSurface = Color(0xFF1B1B1F),
+    surfaceVariant = Color(0xFFE6E1E4), onSurfaceVariant = Color(0xFF49454A),
+    outline = Color(0xFF7A757A), outlineVariant = Color(0xFFCAC4C9),
+    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF5F2F3),
+    surfaceContainer = Color(0xFFF0EDEE), surfaceContainerHigh = Color(0xFFEAE7E8),
+    surfaceContainerHighest = Color(0xFFE4E1E2),
+)
+
+private val turboDark = darkColorScheme(
+    primary = Color(0xFFFF5A44), onPrimary = Color(0xFF2B0300),
+    primaryContainer = Color(0xFF6B120A), onPrimaryContainer = Color(0xFFFFDAD4),
+    secondary = Color(0xFFC9C6D2), onSecondary = Color(0xFF302F39),
+    secondaryContainer = Color(0xFF26262F), onSecondaryContainer = Color(0xFFE6E4EE),
+    tertiary = Color(0xFFFFB86B), onTertiary = Color(0xFF4A2800),
+    tertiaryContainer = Color(0xFF693C00), onTertiaryContainer = Color(0xFFFFDCBE),
+    background = Color(0xFF0B0B0E), onBackground = Color(0xFFE6E1E5),
+    surface = Color(0xFF0B0B0E), onSurface = Color(0xFFE6E1E5),
+    surfaceVariant = Color(0xFF2B2A31), onSurfaceVariant = Color(0xFFC9C4CA),
+    outline = Color(0xFF938F96), outlineVariant = Color(0xFF3A393F),
+    surfaceContainerLowest = Color(0xFF07070A), surfaceContainerLow = Color(0xFF131318),
+    surfaceContainer = Color(0xFF17171D), surfaceContainerHigh = Color(0xFF1E1E25),
+    surfaceContainerHighest = Color(0xFF26262F),
+)
 
 private val lightScheme = lightColorScheme(
     primary = primaryLight,
@@ -291,9 +327,9 @@ fun AppTheme(
 
     } else {
         if (themeType == LIGHT)
-            lightScheme
+            turboLight
         else
-            darkScheme
+            turboDark
     }
 
     // TODO: this does not work in dialogs for some reason
@@ -319,6 +355,13 @@ fun AppTheme(
             }
         },
         typography = AppTypography,
+        shapes = androidx.compose.material3.Shapes(
+            extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
+            small = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
+            medium = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+            large = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+            extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(32.dp),
+        ),
         content = content
     )
 }
