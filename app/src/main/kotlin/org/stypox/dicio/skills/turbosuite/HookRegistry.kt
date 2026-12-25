@@ -29,6 +29,7 @@ object HookRegistry {
     const val ACTION = "turbonzl.droidauto.HOOK"
     private const val WHAT_DESCRIBE = 1
     private const val WHAT_INVOKE = 2
+    private const val WHAT_CONTEXT = 3
     private const val TAG = "HookRegistry"
     private val TRUSTED_PACKAGES = setOf("app.turbokeep.android", "app.turbomusic.android")
 
@@ -101,6 +102,18 @@ object HookRegistry {
             }
         }
         commands = found
+    }
+
+    private val contextCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, String>>()
+
+    /** What an app offers to share about the user's data (its song list, ...), cached for 5 minutes. Only call it for apps the user opted in. */
+    suspend fun shareContext(context: Context, component: ComponentName): String? {
+        val key = component.packageName
+        contextCache[key]?.let { if (System.currentTimeMillis() - it.first < 300_000) return it.second.ifEmpty { null } }
+        val reply = call(context.applicationContext, component, WHAT_CONTEXT, "{\"v\":1}") ?: return null
+        val text = try { JSONObject(reply).optString("text", "") } catch (_: Exception) { "" }
+        contextCache[key] = Pair(System.currentTimeMillis(), text)
+        return text.ifEmpty { null }
     }
 
     /** @return the app's `speech` text, or null if the app could not be reached */

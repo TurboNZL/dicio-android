@@ -47,6 +47,20 @@ object TurboSuiteInfo : SkillInfo("turbosuite") {
                 title = "Connected apps",
                 description = apps + "\nTap to refresh. Apps that offer voice hooks appear here.",
             )
+            // per app, off by default: what the app offers to share is sent to Gemini (Google) with every question it answers
+            val connected = HookRegistry.commands.distinctBy { it.component.packageName }
+            for (app in connected) {
+                val pkg = app.component.packageName
+                var on by remember { mutableStateOf(org.stypox.dicio.skills.gemini.GeminiSettings.getShare(context, pkg)) }
+                org.stypox.dicio.settings.ui.BooleanSetting(
+                    title = "Let Gemini read ${app.appName} data",
+                    descriptionOff = "Off. Gemini cannot see it",
+                    descriptionOn = "On. What ${app.appName} offers (for music: your playlists, albums, artists and songs) is sent to Gemini with each question it answers",
+                ).Render(on) {
+                    on = it
+                    org.stypox.dicio.skills.gemini.GeminiSettings.setShare(context, pkg, it)
+                }
+            }
         }
     }
 

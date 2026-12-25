@@ -33,4 +33,10 @@ object GeminiSettings {
     fun setAppCommands(context: Context, value: Boolean) {
         prefs(context).edit().putBoolean("app_commands", value).commit()
     }
+
+    /** Per app, off by default: whether Gemini may be sent what that app offers to share (e.g. the song list). */
+    fun getShare(context: Context, pkg: String): Boolean = prefs(context).getBoolean("share_$pkg", false)
+    fun setShare(context: Context, pkg: String, value: Boolean) {
+        prefs(context).edit().putBoolean("share_$pkg", value).commit()
+    }
 }

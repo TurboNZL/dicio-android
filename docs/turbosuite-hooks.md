@@ -44,3 +44,6 @@ Goal: in the car (Android Auto, a plain media app, no Car App Library) there is 
 
 ## Private commands
 A command in `describe` can carry `"private": true` (default: true when its id starts with `read`). It reads personal content aloud (notes, tasks), so only the local sentence matcher may run it; the Gemini fallback is never offered it. Gemini is only given command ids and example sentences, and what a command answers goes straight to speech, never back to Gemini. The setting "Let Gemini use my apps" turns the whole feature off.
+
+## Sharing data with Gemini (opt in, per app)
+Message `what=3` (CONTEXT), request `{"v":1}`, reply `{"text":"..."}`: a short plain-text summary the app is willing to share about the user's data (TurboMusic: playlists, albums, artists, songs, cut at 6000 characters), or empty. The voice app only sends it when the user switched on "Let Gemini read <app> data" for that app in its settings (off by default), and then adds it to the Gemini request, which goes to Google. The same caller checks as the other messages apply.

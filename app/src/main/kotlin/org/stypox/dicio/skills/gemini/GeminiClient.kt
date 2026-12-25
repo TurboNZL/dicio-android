@@ -52,13 +52,14 @@ object GeminiClient {
         model: String,
         question: String,
         tools: List<Tool> = emptyList(),
+        extraContext: String = "",
         onModelWorked: (String) -> Unit = {},
     ): Reply {
         var last: IOException? = null
         for (m in (listOf(model) + FALLBACK_MODELS).distinct()) {
             for (attempt in 0..1) {
                 try {
-                    return askOnce(apiKey, m, question, tools).also { onModelWorked(m) }
+                    return askOnce(apiKey, m, question, tools, extraContext).also { onModelWorked(m) }
                 } catch (e: InterruptedIOException) {
                     // timeout: do not wait again on a slow model, try the next one
                     last = IOException("timeout ($m)", e)
@@ -73,12 +74,12 @@ object GeminiClient {
         throw last ?: IOException("Gemini unavailable")
     }
 
-    private suspend fun askOnce(apiKey: String, model: String, question: String, tools: List<Tool>): Reply =
+    private suspend fun askOnce(apiKey: String, model: String, question: String, tools: List<Tool>, extraContext: String): Reply =
         withContext(Dispatchers.IO) {
             val body = JSONObject()
                 .put(
                     "systemInstruction",
-                    JSONObject().put("parts", JSONArray().put(JSONObject().put("text", SYSTEM_PROMPT)))
+                    JSONObject().put("parts", JSONArray().put(JSONObject().put("text", SYSTEM_PROMPT + (if (extraContext.isEmpty()) "" else "\n\n" + extraContext))))
                 )
                 .put(
                     "contents",

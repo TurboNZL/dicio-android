@@ -24,6 +24,14 @@ object GeminiAsk {
         // names and example sentences: what a command answers goes straight to the speaker, not back to Gemini
         val commands = if (GeminiSettings.getAppCommands(ctx.android)) HookRegistry.commands.filter { !it.private } else emptyList()
         val tools = commands.map { GeminiClient.Tool("${it.appName}/${it.id}", it.sentences) }
+        // data from apps the user allowed one by one in the TurboSuite apps settings (nothing otherwise)
+        val shared = StringBuilder()
+        for (app in HookRegistry.commands.distinctBy { it.component.packageName }) {
+            if (!GeminiSettings.getShare(ctx.android, app.component.packageName)) continue
+            HookRegistry.shareContext(ctx.android, app.component)?.let {
+                shared.append("Data from the user's ${app.appName} app (use it to choose or answer, do not read it all out):\n").append(it).append("\n\n")
+            }
+        }
         return try {
             val reply = GeminiClient.ask(
                     apiKey = apiKey,
@@ -32,6 +40,7 @@ object GeminiAsk {
                         .ifEmpty { GeminiClient.DEFAULT_MODEL },
                     question = question,
                     tools = tools,
+                    extraContext = shared.toString(),
                     onModelWorked = { GeminiSettings.setLastWorkingModel(ctx.android, it) },
                 )
             when (reply) {
