@@ -27,4 +27,10 @@ object GeminiSettings {
     fun setLastWorkingModel(context: Context, value: String) {
         prefs(context).edit().putString("last_working_model", value).apply()
     }
+
+    /** Whether Gemini may run commands in the user's apps (add a task, play a song). It never sees what they answer, and never gets private ones. */
+    fun getAppCommands(context: Context): Boolean = prefs(context).getBoolean("app_commands", true)
+    fun setAppCommands(context: Context, value: Boolean) {
+        prefs(context).edit().putBoolean("app_commands", value).commit()
+    }
 }

@@ -20,7 +20,9 @@ object GeminiAsk {
             return GeminiOutput.NoApiKey
         }
         HookRegistry.ensureFresh(ctx.android)
-        val commands = HookRegistry.commands
+        // only commands that act (add, play, pause), never ones that read personal content aloud; and Gemini is only told their
+        // names and example sentences: what a command answers goes straight to the speaker, not back to Gemini
+        val commands = if (GeminiSettings.getAppCommands(ctx.android)) HookRegistry.commands.filter { !it.private } else emptyList()
         val tools = commands.map { GeminiClient.Tool("${it.appName}/${it.id}", it.sentences) }
         return try {
             val reply = GeminiClient.ask(

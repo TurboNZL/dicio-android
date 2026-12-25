@@ -41,3 +41,6 @@ Goal: in the car (Android Auto, a plain media app, no Car App Library) there is 
 - **Trust.** Only the installed package `app.turbomusic.android` is used (a package name is unique on a device). TurboMusic's side only checks the package name `turbonzl.turbodroidauto.android` is installed.
 - **Hand-off.** While the voice app is installed and TurboMusic's setting "Hide TurboMusic's own player from Android Auto" is on (default), TurboMusic refuses its browse root to Android Auto's own packages. The phone notification, lock screen, Bluetooth, the voice hooks and the voice app keep using TurboMusic's session unchanged. With the setting off, or without the voice app, the car shows TurboMusic's player as before.
 - **Licence.** The fork is GPL-3.0-or-later and TurboMusic is not: nothing is shared but this contract.
+
+## Private commands
+A command in `describe` can carry `"private": true` (default: true when its id starts with `read`). It reads personal content aloud (notes, tasks), so only the local sentence matcher may run it; the Gemini fallback is never offered it. Gemini is only given command ids and example sentences, and what a command answers goes straight to speech, never back to Gemini. The setting "Let Gemini use my apps" turns the whole feature off.

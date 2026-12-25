@@ -57,6 +57,16 @@ object GeminiInfo : SkillInfo("gemini") {
                 },
             )
 
+            var appCommands by remember { mutableStateOf(GeminiSettings.getAppCommands(context)) }
+            org.stypox.dicio.settings.ui.BooleanSetting(
+                title = "Let Gemini use my apps",
+                descriptionOff = "Off: Gemini only answers",
+                descriptionOn = "Gemini can add a task or play a song when you ask. It never sees your notes or an app's answers, and cannot read tasks aloud",
+            ).Render(appCommands) {
+                appCommands = it
+                GeminiSettings.setAppCommands(context, it)
+            }
+
             StringSetting(
                 title = stringResource(R.string.pref_gemini_model),
                 descriptionWhenEmpty = GeminiClient.DEFAULT_MODEL,

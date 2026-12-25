@@ -38,6 +38,8 @@ object HookRegistry {
         val id: String,
         val patterns: List<SentencePattern>,
         val sentences: List<String> = emptyList(),
+        /** reads personal content aloud (the user's notes, tasks, ...): only the local matcher may run it, never Gemini */
+        val private: Boolean = false,
     )
 
     @Volatile
@@ -90,7 +92,8 @@ object HookRegistry {
                         .mapNotNull { SentencePattern.compile(sentences.getString(it)) }
                     if (patterns.isNotEmpty()) {
                         found.add(Command(appName, component, c.getString("id"), patterns,
-                            (0 until sentences.length()).map { sentences.getString(it) }))
+                            (0 until sentences.length()).map { sentences.getString(it) },
+                            c.optBoolean("private", c.getString("id").startsWith("read"))))
                     }
                 }
             } catch (e: Exception) {
