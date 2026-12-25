@@ -110,9 +110,10 @@ object HookRegistry {
     suspend fun shareContext(context: Context, component: ComponentName): String? {
         val key = component.packageName
         contextCache[key]?.let { if (System.currentTimeMillis() - it.first < 300_000) return it.second.ifEmpty { null } }
-        val reply = call(context.applicationContext, component, WHAT_CONTEXT, "{\"v\":1}") ?: return null
+        val reply = call(context.applicationContext, component, WHAT_CONTEXT, "{\"v\":1}", 8000) ?: return null
         val text = try { JSONObject(reply).optString("text", "") } catch (_: Exception) { "" }
-        contextCache[key] = Pair(System.currentTimeMillis(), text)
+        // an empty answer is usually "not loaded yet": ask again next time
+        if (text.isNotEmpty()) contextCache[key] = Pair(System.currentTimeMillis(), text)
         return text.ifEmpty { null }
     }
 
@@ -143,7 +144,8 @@ object HookRegistry {
         component: ComponentName,
         what: Int,
         json: String,
-    ): String? = withTimeoutOrNull(5000) {
+        timeoutMs: Long = 5000,
+    ): String? = withTimeoutOrNull(timeoutMs) {
         suspendCancellableCoroutine { cont ->
             var connection: ServiceConnection? = null
             fun finish(result: String?) {

@@ -61,7 +61,7 @@ object GeminiInfo : SkillInfo("gemini") {
             org.stypox.dicio.settings.ui.BooleanSetting(
                 title = "Let Gemini use my apps",
                 descriptionOff = "Off: Gemini only answers",
-                descriptionOn = "Gemini can add a task or play a song when you ask. It never sees your notes or an app's answers, and cannot read tasks aloud",
+                descriptionOn = "Gemini can add a task or play a song when you ask. It cannot read your tasks aloud, and only sees an app's data if you allow that under TurboSuite apps",
             ).Render(appCommands) {
                 appCommands = it
                 GeminiSettings.setAppCommands(context, it)

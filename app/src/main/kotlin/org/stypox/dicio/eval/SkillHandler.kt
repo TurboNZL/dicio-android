@@ -54,6 +54,8 @@ class SkillHandler @Inject constructor(
         TelephoneInfo,
         TimerInfo,
         CurrentTimeInfo,
+        // before MediaInfo: on an equal score the first one wins, and "play music" should reach the app that offers it
+        TurboSuiteInfo,
         MediaInfo,
         JokeInfo,
         ListeningInfo(dataStore),
@@ -61,7 +63,6 @@ class SkillHandler @Inject constructor(
         NotifyInfo,
         FlashlightInfo,
         GeminiInfo,
-        TurboSuiteInfo,
     )
 
     private val fallbackSkillInfoList = listOf(

@@ -55,7 +55,7 @@ object TurboSuiteInfo : SkillInfo("turbosuite") {
                 org.stypox.dicio.settings.ui.BooleanSetting(
                     title = "Let Gemini read ${app.appName} data",
                     descriptionOff = "Off. Gemini cannot see it",
-                    descriptionOn = "On. What ${app.appName} offers (for music: your playlists, albums, artists and songs) is sent to Gemini with each question it answers",
+                    descriptionOn = "On. What ${app.appName} offers (for music: your playlists, artists and songs) is sent to Gemini with each question it answers",
                 ).Render(on) {
                     on = it
                     org.stypox.dicio.skills.gemini.GeminiSettings.setShare(context, pkg, it)

@@ -18,6 +18,7 @@ import java.util.concurrent.TimeUnit
  * API key from https://aistudio.google.com/apikey).
  */
 object GeminiClient {
+    private const val FUNCTION = "run_app_command"
     const val DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
     private const val SYSTEM_PROMPT =
@@ -35,14 +36,34 @@ object GeminiClient {
     private class Overloaded(message: String, val retry: Boolean = true) : IOException(message)
 
     /**
+     * What Gemini wants: words to say, or an app command (a TurboSuite hook) to run. [content] is its answer exactly as it came: it goes
+     * back unchanged in the next question's history (newer models sign their function calls and want the signature back).
+     */
+    sealed interface Reply {
+        val content: JSONObject
+        class Text(val text: String, override val content: JSONObject) : Reply
+        class AppCall(val command: String, val args: Map<String, String>, override val content: JSONObject) : Reply
+    }
+
+    private class BadRequest(message: String) : IOException(message)
+
+    fun userTurn(text: String): JSONObject = turn("user", JSONObject().put("text", text))
+    fun modelTurn(text: String): JSONObject = turn("model", JSONObject().put("text", text))
+    /** What an app command came to, as the answer to Gemini's function call. */
+    fun resultTurn(result: String): JSONObject = turn(
+        "user",
+        JSONObject().put(
+            "functionResponse",
+            JSONObject().put("name", FUNCTION).put("response", JSONObject().put("result", result))
+        )
+    )
+    private fun turn(role: String, part: JSONObject) =
+        JSONObject().put("role", role).put("parts", JSONArray().put(part))
+
+    /**
      * Asks [model]; on overload (HTTP 429/500/503) retries once, then tries the fallback models.
      * @throws IOException on network/API errors, with a message suitable for logs
      */
-    /** What Gemini wants: words to say, or an app command (a TurboSuite hook) to run. */
-    sealed interface Reply {
-        class Text(val text: String) : Reply
-        class AppCall(val command: String, val args: Map<String, String>) : Reply
-    }
 
     /** The hook commands Gemini may call, as `key` = "app/id" with example sentences. */
     class Tool(val key: String, val examples: List<String>)
@@ -53,17 +74,24 @@ object GeminiClient {
         question: String,
         tools: List<Tool> = emptyList(),
         extraContext: String = "",
+        history: List<JSONObject> = emptyList(),
         onModelWorked: (String) -> Unit = {},
     ): Reply {
         var last: IOException? = null
+        var past = history
         for (m in (listOf(model) + FALLBACK_MODELS).distinct()) {
             for (attempt in 0..1) {
                 try {
-                    return askOnce(apiKey, m, question, tools, extraContext).also { onModelWorked(m) }
+                    return askOnce(apiKey, m, question, tools, extraContext, past).also { onModelWorked(m) }
                 } catch (e: InterruptedIOException) {
                     // timeout: do not wait again on a slow model, try the next one
                     last = IOException("timeout ($m)", e)
                     break
+                } catch (e: BadRequest) {
+                    // a model can refuse turns another model wrote: ask once more without them
+                    last = e
+                    if (past.isEmpty()) throw e
+                    past = emptyList()
                 } catch (e: Overloaded) {
                     last = e
                     if (!e.retry) break
@@ -74,7 +102,7 @@ object GeminiClient {
         throw last ?: IOException("Gemini unavailable")
     }
 
-    private suspend fun askOnce(apiKey: String, model: String, question: String, tools: List<Tool>, extraContext: String): Reply =
+    private suspend fun askOnce(apiKey: String, model: String, question: String, tools: List<Tool>, extraContext: String, history: List<JSONObject>): Reply =
         withContext(Dispatchers.IO) {
             val body = JSONObject()
                 .put(
@@ -83,11 +111,7 @@ object GeminiClient {
                 )
                 .put(
                     "contents",
-                    JSONArray().put(
-                        JSONObject()
-                            .put("role", "user")
-                            .put("parts", JSONArray().put(JSONObject().put("text", question)))
-                    )
+                    JSONArray().apply { history.forEach { put(it) } }.put(userTurn(question))
                 )
             if (tools.isNotEmpty()) body.put("tools", toolsJson(tools))
             val bodyText = body.toString()
@@ -107,14 +131,17 @@ object GeminiClient {
                     // model retired or unknown: move on to the next one without retrying
                     throw Overloaded("Gemini HTTP 404 ($model): ${text.take(300)}", retry = false)
                 }
+                if (response.code == 400) {
+                    throw BadRequest("Gemini HTTP 400: ${text.take(300)}")
+                }
                 if (!response.isSuccessful) {
                     throw IOException("Gemini HTTP ${response.code}: ${text.take(300)}")
                 }
-                val parts = JSONObject(text)
+                val content = JSONObject(text)
                     .getJSONArray("candidates")
                     .getJSONObject(0)
                     .getJSONObject("content")
-                    .getJSONArray("parts")
+                val parts = content.getJSONArray("parts")
                 for (i in 0 until parts.length()) {
                     val call = parts.getJSONObject(i).optJSONObject("functionCall") ?: continue
                     val args = call.optJSONObject("args") ?: JSONObject()
@@ -122,13 +149,15 @@ object GeminiClient {
                         args.optString("command"),
                         args.keys().asSequence().filter { it != "command" }
                             .associateWith { args.optString(it) },
+                        content,
                     )
                 }
                 Reply.Text(
                     (0 until parts.length())
                         .joinToString("") { parts.getJSONObject(it).optString("text") }
                         .trim()
-                        .ifEmpty { throw IOException("Gemini returned an empty answer") }
+                        .ifEmpty { throw IOException("Gemini returned an empty answer") },
+                    content,
                 )
             }
         }
@@ -146,13 +175,13 @@ object GeminiClient {
             props.put(n, JSONObject().put("type", "STRING").put("description", "the $n, as spoken"))
         }
         val description = "Runs a command in one of the user's own apps. Use it ONLY when the user asks " +
-            "for exactly what a command does, otherwise just answer. Commands:\n" +
+            "for what a command does, or agrees to it after you offered; otherwise just answer. Commands:\n" +
             tools.joinToString("\n") { "${it.key}: ${it.examples.take(3).joinToString(" | ")}" }
         return JSONArray().put(
             JSONObject().put(
                 "functionDeclarations",
                 JSONArray().put(
-                    JSONObject().put("name", "run_app_command").put("description", description)
+                    JSONObject().put("name", FUNCTION).put("description", description)
                         .put("parameters", JSONObject().put("type", "OBJECT").put("properties", props)
                             .put("required", JSONArray().put("command")))
                 )
