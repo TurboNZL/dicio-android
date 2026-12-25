@@ -60,7 +60,7 @@ object TurboSuiteInfo : SkillInfo("turbosuite") {
 
 class TurboSuiteMatch(val command: HookRegistry.Command, val captures: Map<String, String>)
 
-class TurboSuiteSkill(info: SkillInfo) : Skill<TurboSuiteMatch?>(info, Specificity.MEDIUM) {
+class TurboSuiteSkill(info: SkillInfo) : Skill<TurboSuiteMatch?>(info, Specificity.HIGH) {
     override fun score(ctx: SkillContext, input: String): Pair<Score, TurboSuiteMatch?> {
         HookRegistry.ensureFresh(ctx.android)
         val text = SentencePattern.normalize(input)
