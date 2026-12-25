@@ -30,3 +30,14 @@ An app offers hooks by declaring an exported service with the action `turbonzl.d
 - An invoke must answer within 5 seconds. Anything slower should reply at once and finish in the app.
 - `speech` is plain text, one or two short sentences, read aloud.
 - Unknown fields are ignored, so v1 apps keep working with newer versions.
+
+## Car player (TurboMusic mirrored by TurboDroid Auto) — v0 draft
+
+Goal: in the car (Android Auto, a plain media app, no Car App Library) there is ONE player, TurboDroid Auto's, that looks like TurboMusic and has a talk button.
+
+- **What the voice app reads.** The voice app connects, as an ordinary `MediaBrowser`, to TurboMusic's `app.turbomusic.android/.PlaybackService` and reads its media session: metadata (title, artist, cover), playback state, position. It forwards the buttons (play, pause, skip, previous, seek, `playFromMediaId`) to that session. TurboMusic keeps making the sound.
+- **Browse.** The voice app's root has "Tap to talk" and, when linked, a "Music" folder. Its children are TurboMusic's own browse tree (albums, artists, playlists, singles), asked from TurboMusic and handed on with the ids prefixed `tm:`; selecting a track sends the original id back to TurboMusic. Keep and Pantry folders can be added next to it later.
+- **Talk.** A custom action `org.stypox.dicio.TALK` on the session (and the "Tap to talk" item) starts listening on the phone microphone. Android limits starting the microphone from the background; test it with the wake word on and off.
+- **Trust.** Only the installed package `app.turbomusic.android` is used (a package name is unique on a device). TurboMusic's side only checks the package name `turbonzl.turbodroidauto.android` is installed.
+- **Hand-off.** While the voice app is installed and TurboMusic's setting "Hide TurboMusic's own player from Android Auto" is on (default), TurboMusic refuses its browse root to Android Auto's own packages. The phone notification, lock screen, Bluetooth, the voice hooks and the voice app keep using TurboMusic's session unchanged. With the setting off, or without the voice app, the car shows TurboMusic's player as before.
+- **Licence.** The fork is GPL-3.0-or-later and TurboMusic is not: nothing is shared but this contract.
